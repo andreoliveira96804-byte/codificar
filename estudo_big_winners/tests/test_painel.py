@@ -56,3 +56,45 @@ def test_quem_saiu_da_bolsa_continua_na_amostra(pn, monkeypatch):
     assert j.loc["MORTA", "saiu_da_bolsa"] and j.loc["MORTA", "ret_12m"] == pytest.approx(ult)
     assert not j.loc["VIVA", "saiu_da_bolsa"] and j.loc["VIVA", "ret_12m"] > 0
     assert r.loc[r["data"] >= "2019-08-30", "ret_12m"].isna().all()  # sem 12 meses completos, sem resultado
+
+
+def test_prazos_curtos_contam_pregoes_e_nao_dias_corridos(pn):
+    dias = pd.bdate_range("2019-01-01", "2020-07-31")
+    k = np.arange(len(dias)) - dias.get_loc("2019-06-28")  # pregões desde a compra
+    tarde = np.where(k < 75, 1.0, np.where(k == 75, 2.1, 1.2))                       # dobrou só no 75º pregão, por um dia
+    cedo = np.where(k < 30, 1.0, np.where(k < 61, 2.5, np.where(k < 90, 1.0, 0.4)))  # dobrou no 30º; no 90º valia menos da metade
+    p = pd.concat([pd.DataFrame({"data": dias, "pid": i, "idx_total": v}) for i, v in enumerate((tarde, cedo))], ignore_index=True)
+    p["bruto"], p["volume"], p["split_acum"] = p["idx_total"] * 10, 1e6, 1.0
+    cad = pd.DataFrame({"pid": [0, 1], "ticker": ["TARDE", "CEDO"], "name": ["Tarde", "Cedo"], "cik": [1.0, 2.0], "data": T("2019-06-28")})
+    cr = pd.DataFrame({"cik": [1.0, 2.0], "adsh": ["x", "y"], "name": ["Tarde", "Cedo"], "sic": "3570", "period": T("2019-03-31"),
+                       "filed": T("2019-05-10"), "acoes": 1e8, "acoes_capa": 1e8, "receita_12m": 1e8})
+    r = pn.montar(p, cad, cr)
+    j = r[r["data"] == T("2019-06-28")].set_index("ticker")
+    c = ["pico_60p", "pico_90p", "fundo_60p", "fundo_90p", "pregoes_ate_dobrar", "ret_12m"]
+    assert j.loc["TARDE", c].tolist() == pytest.approx([0.0, 1.1, 0.0, 0.0, 75, 0.2])
+    assert j.loc["CEDO", c].tolist() == pytest.approx([1.5, 1.5, 0.0, -0.6, 30, -0.6])
+
+
+def test_codigo_de_outra_empresa_no_cadastro(pn):
+    """A Alexion vinha com o código (CIK) da Vanda. "Pharmaceuticals" em comum não basta para serem a mesma empresa."""
+    farmas = [(900 + i, f"LAB{i} PHARMACEUTICALS INC") for i in range(15)]
+    cr = pd.DataFrame(farmas + [(10, "VANDA PHARMACEUTICALS INC."), (11, "ALEXION PHARMACEUTICALS INC"), (20, "BEL FUSE INC /NJ"), (21, "CYBEROPTICS CORP"), (30, "HP INC"),
+                                (40, "COMMVAULT SYSTEMS INC"), (50, "SQUARE, INC."), (50, "BLOCK, INC."), (60, "LIBERTY MEDIA CORP"), (61, "ATLANTA BRAVES HOLDINGS, INC.")], columns=["cik", "name"])
+    linhas = [(1, 10, "Alexion Pharmaceuticals Inc"), (2, 20, "Bel Fuse Inc"), (2, 20, "Bel Fuse Inc"), (2, 21, "Bel Fuse Inc"), (3, 30, "HP Inc."),
+              (4, 40, "Commault Systems, Inc."), (5, 50, "Block, Inc. Class A"), (6, 10, "Outra Empresa S.A."), (7, 77, "Nunca Entregou Inc"),
+              (8, 60, "Liberty Media Corporation Series C Braves"), (8, 60, "Liberty Media Corporation Series C Braves"), (8, 21, "Atlanta Braves Holdings, Inc.")]
+    cad = pd.DataFrame(linhas, columns=["pid", "cik", "name"]).assign(ticker=lambda d: "T" + d["pid"].astype(str))
+    novo, trocados = pn.corrigir_codigos(cad, cr)
+    esperado = [11, 20, 20, 20, 30, 40, 50, np.nan, 77, 60, 60, 61]  # sem quem tenha o mesmo nome, fica sem balanço
+    assert np.array_equal(novo["cik"].to_numpy(float), esperado, equal_nan=True) and len(trocados) == 4
+
+
+def test_um_numero_por_empresa(pn):
+    cik = pd.Series([100, 101, 200, 200, 891103, 1800227, 1575189, 891103, np.nan])
+    pid = pd.Series([1, 1, 2, 3, 4, 4, 5, 5, 6])
+    e = pn.numerar_empresas(cik, pid)
+    assert e[0] == e[1]          # a mesma ação trocou de código na SEC (Marvell)
+    assert e[2] == e[3]          # duas classes de ação da mesma empresa
+    assert e[4] == e[5] != e[6] == e[7]  # a IAC passou o código dela para a Match: são duas empresas
+    assert len(set(e)) == 5
+

@@ -7,25 +7,40 @@ chance de disparar nos 12 meses seguintes?**
 
 ## O que o teste encontrou
 
-147.530 observações (uma empresa em um fim de mês), 3.100 empresas, compras de junho de 2019 a novembro de 2025,
+147.593 observações (uma empresa em um fim de mês), 3.066 empresas, compras de junho de 2019 a novembro de 2025,
 resultados medidos até novembro de 2026. "Cresceu" significa pelo menos 25% acima do mesmo trimestre do ano anterior.
 
 | No último balanço publicado | Dobraram | Caíram mais da metade | Ganho sobre a ação média | Margem de erro (95%) |
 |---|---:|---:|---:|---:|
-| **Receita e lucro cresceram** | **9,3%** | **7,5%** | **+8,2 pontos** | +2,6 a +14,6 |
-| Só a receita cresceu | 10,4% | 15,0% | +2,4 pontos | −8,6 a +12,7 |
-| Só o lucro cresceu | 5,2% | 4,2% | +0,3 ponto | −2,8 a +3,1 |
+| **Receita e lucro cresceram** | **9,3%** | **7,5%** | **+8,2 pontos** | +2,5 a +14,6 |
+| Só a receita cresceu | 10,4% | 15,0% | +2,3 pontos | −8,6 a +12,7 |
+| Só o lucro cresceu | 5,2% | 4,2% | +0,3 ponto | −2,9 a +3,1 |
 | Nenhum dos dois | 5,4% | 6,5% | −0,9 ponto | −2,4 a +0,9 |
-| Todas as ações | 6,1% | 7,0% | 0 | |
+| Todas as ações | 6,1% | 6,9% | 0 | |
 
 Em uma frase: **a receita acha os foguetes, o lucro evita os desastres, e os dois juntos bateram a ação média.**
 
 Três avisos que valem tanto quanto a tabela:
 
 1. Mesmo no melhor grupo, cerca de 9 em cada 10 ações **não** dobraram.
-2. O ganho veio sobretudo de 2023 a 2025. Na primeira metade do período (até agosto de 2022) foi de 3,2 pontos, o que não
+2. O ganho veio sobretudo de 2023 a 2025. Na primeira metade do período (até agosto de 2022) foi de 3,4 pontos, o que não
    se separa da sorte. Medindo o crescimento em 12 meses, em vez do trimestre, também deixa de ser conclusivo.
 3. Não ficou provado que o critério vence o S&P 500 (índice com as 500 maiores empresas dos EUA).
+
+### Quantas dobraram, e em quanto tempo
+
+O prazo conta a partir de cada compra simulada (uma por mês), nunca do período inteiro. Pregão é um dia de bolsa aberta.
+
+| Prazo | Empresas que dobraram | De cada 100 compras |
+|---|---:|---:|
+| Em até 60 pregões (cerca de 3 meses) | 645 | 1,1 |
+| Em até 90 pregões (pouco mais de 4 meses) | 969 | 2,2 |
+| No fim de 12 meses (a regra do estudo) | 1.423 | 6,1 |
+
+Nos dois prazos curtos, basta ter fechado um pregão valendo o dobro. No de 12 meses, a ação precisa valer o dobro no fim.
+Os nomes estão em `resultados/dobraram.csv` e a contagem por faixa de crescimento, em `resultados/dobraram_por_faixa.csv`.
+Cada empresa aparece no seu melhor mês de compra, escolhido com o final já conhecido: a lista serve para estudar os casos,
+não para medir chance.
 
 Isto é um estudo estatístico, não uma recomendação de investimento.
 
@@ -47,7 +62,7 @@ python 03_montar_crescimento.py
 python 04_montar_retornos.py
 python 05_montar_painel.py
 python 06_testar.py                                   # grava tudo em resultados/
-python -m pytest -q tests                             # 37 testes automáticos
+python -m pytest -q tests                             # 53 testes automáticos
 ```
 
 Os números deste README usam dados até 24/12/2026. Para repetir exatamente os mesmos, acrescente `--fim 2026-12-24` ao segundo
@@ -65,27 +80,32 @@ esse passo (menos de um minuto). O arquivo `resultados/testador.csv` já traz 86
 | `02_baixar_balancos.py` | Balanços oficiais entregues à SEC, com a data de entrega |
 | `03_montar_crescimento.py` | Crescimento de receita e lucro, balanço por balanço |
 | `04_montar_retornos.py` | Retorno total de cada ação, seguindo a empresa quando o ticker muda |
+| `eventos_conferidos.csv` | Cisões, fusões e ações canceladas em falência, conferidas uma a uma em documentos da SEC |
 | `05_montar_painel.py` | Junta os dois lados: o que se sabia no dia e o que veio nos 12 meses seguintes |
 | `06_testar.py` | Todos os testes estatísticos |
 | `07_exportar_relatorio.py` | Prepara os dados da página do relatório |
-| `resultados/` | Tabelas finais; `resumo.json` tem todos os números |
+| `resultados/` | Tabelas finais; `resumo.json` tem todos os números; `dobraram.csv` tem os nomes das que dobraram |
 
 ## Erros comuns que o estudo evita
 
 - **Olhar o futuro.** Um balanço só entra na conta depois da data em que foi entregue à SEC.
 - **Esquecer quem morreu.** Empresas que quebraram ou foram compradas continuam na amostra (viés de sobrevivência).
-- **Big winner falso.** Grupamentos de ações, tickers reciclados e dividendos especiais são tratados e testados.
+- **Big winner falso.** Grupamentos de ações, tickers reciclados, dividendos especiais, ações canceladas em falência e
+  desdobramentos registrados por engano são tratados e testados.
+- **Balanço trocado.** O cadastro às vezes dá à ação o código de outra empresa. Se os nomes não batem, o código é corrigido.
 - **Precisão falsa.** Janelas de 12 meses se sobrepõem. As margens de erro sorteiam blocos de 12 meses seguidos, em vez de
   tratar cada mês como informação nova.
-- **Um ano dominar tudo.** Cada mês pesa igual. Agosto de 2021 teve 753 ações no critério; novembro de 2019, só 77.
+- **Um ano dominar tudo.** Cada mês pesa igual. Agosto de 2021 teve 753 ações no critério; novembro de 2019, só 76.
 
 ## Limitações
 
 - São 78 meses de compras, o equivalente a uns 6 ou 7 anos independentes, marcados por pandemia, alta de juros e boom de
   IA (inteligência artificial).
 - Sem custos de corretagem, impostos nem câmbio.
-- Cisões (a empresa separa um pedaço e entrega ações dele aos acionistas) de 2019 a 2021 quase nunca foram descontadas, o
-  que subestima o retorno de algumas empresas grandes.
+- Cisões (a empresa separa um pedaço e entrega ações dele aos acionistas) e fusões com troca de ações foram acrescentadas à
+  mão, em `eventos_conferidos.csv`. Casos pequenos podem ter escapado, como alguns bônus de subscrição (o direito de comprar
+  ações por um preço fixo).
+- As compras simuladas são só no último pregão de cada mês. Uma alta que começou e terminou no meio disso pode não aparecer.
 - Empresas estrangeiras que entregam o formulário 20-F, como a TSMC, ficaram de fora.
 - Crescimento por aquisição conta como crescimento.
 - Os cortes seguem o método CAN SLIM, de William O'Neil (receita +25%; lucro de +18% a +25%, conforme a versão), e não uma

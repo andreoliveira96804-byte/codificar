@@ -6,7 +6,10 @@ De cada lado da linha:
 """
 from __future__ import annotations
 
+import re
 import warnings
+from collections import Counter, defaultdict
+from difflib import SequenceMatcher
 
 import numpy as np
 import pandas as pd
@@ -18,6 +21,7 @@ warnings.filterwarnings("ignore", message="All-NaN|Degrees of freedom|Mean of em
 
 INICIO = pd.Timestamp("2019-06-28")   # antes disso a base de preços mistura tickers reciclados
 HORIZONTES = {"3m": 3, "6m": 6, "12m": 12}
+PRAZOS_CURTOS = {"60p": 60, "90p": 90}  # em pregões (dias de bolsa aberta): cerca de 3 e de 4 meses
 VALIDADE_BALANCO = 190                # dias entre o fim do período e a data do sinal
 
 # SIC = Standard Industrial Classification, o código de setor usado pela SEC.
@@ -53,6 +57,80 @@ def corrigir_escala(valor: pd.Series, volume_diario: pd.Series) -> pd.Series:
     Se parece que sim, o nº de ações estava em milhares; se nem x1000 resolve, fica sem dado."""
     v = valor.where(~(valor < volume_diario), valor * 1000)
     return v.where(~(v < volume_diario) & (v < 2e13))
+
+
+GENERICAS = set("INC INCORPORATED CORP CORPORATION CO COMPANY PLC LTD LIMITED LLC LP NV SA SE AG HOLDINGS HOLDING GROUP THE NEW COMMON STOCK SHARES SHARE ORDINARY CLASS SERIES "
+                "A B C DE MD NY".split())
+
+
+def _palavras(nome: str) -> list[str]:
+    p = re.sub(r"[^A-Z0-9 ]", " ", re.sub(r"['’.]", "", nome.upper())).split()
+    return [w for w in p if w not in GENERICAS] or p
+
+
+def corrigir_codigos(cad: pd.DataFrame, cr: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """O cadastro às vezes põe na ação o código (CIK) de outra empresa: a Alexion vinha com o da Vanda, e o balanço
+    da Vanda entrava na conta dela. Se o nome na bolsa nunca se parece com o nome no balanço, o código é trocado
+    pelo de quem entregou balanço com aquele nome ou pelo que a ação tinha nos outros meses. Sem nenhum dos dois,
+    a ação fica sem balanço."""
+    nomes = defaultdict(set)
+    for cik, nome in cr[["cik", "name"]].drop_duplicates().itertuples(index=False):
+        nomes[int(cik)].add(nome)
+    uso = Counter(w for ns in nomes.values() for w in {w for n in ns for w in _palavras(n)})
+    por_nome = defaultdict(set)
+    for cik, ns in nomes.items():
+        for n in ns:
+            por_nome[" ".join(_palavras(n))].add(cik)
+
+    def raras(palavras: list[str]) -> list[str]:
+        return [w for w in palavras if uso[w] <= 12]  # "Pharmaceuticals" não distingue ninguém; "Alexion", sim
+
+    def parecidos(a: str, b: str) -> bool:
+        pa, pb = _palavras(a), _palavras(b)
+        if set(pa) <= set(pb) or set(pb) <= set(pa):
+            return True
+        ja, jb = "".join(raras(pa)), "".join(raras(pb))
+        if not ja or not jb:
+            ja, jb = "".join(pa), "".join(pb)
+        elif set(raras(pa)) & set(raras(pb)) or (min(len(ja), len(jb)) >= 4 and (ja[:5] == jb[:5] or ja in jb or jb in ja)):
+            return True
+        return SequenceMatcher(None, ja, jb).ratio() > 0.8  # erro de digitação: Commault e Commvault
+
+    cad, trocados = cad.copy(), []
+    tem = cad["cik"].isin(nomes)
+    pares = cad[tem].groupby(["pid", "cik"])["name"].agg([lambda s: set(s.dropna()), "size"])
+    pares.columns = ["nomes", "n"]
+    pares["ok"] = [any(parecidos(a, b) for a in r.nomes for b in nomes[int(r.Index[1])]) for r in pares.itertuples()]
+    certos = pares[pares["ok"]].reset_index().sort_values("n").groupby("pid")["cik"].last()
+    for r in pares[~pares["ok"]].itertuples():
+        pid, cik = r.Index
+        achados = {c for n in r.nomes for c in por_nome.get(" ".join(_palavras(n)), ())}
+        novo = achados.pop() if len(achados) == 1 else certos.get(pid, np.nan)
+        linhas = (cad["pid"] == pid) & (cad["cik"] == cik)
+        trocados.append(f"{cad.loc[linhas, 'ticker'].iloc[-1]}: {int(cik)} -> {novo:.0f}")
+        cad.loc[linhas, "cik"] = novo
+    return cad, trocados
+
+
+# A IAC antiga entregou o próprio registro na SEC à Match, na separação de 2020: aqui o código igual não quer dizer mesma empresa.
+CIK_QUE_MUDOU_DE_DONO = {891103}
+
+
+def numerar_empresas(cik: pd.Series, pid: pd.Series) -> pd.Series:
+    """Um número por empresa: mesmo código na SEC ou mesma ação na bolsa. Sem isso, a Marvell contaria duas vezes,
+    porque trocou de código em 2021."""
+    pares = pd.DataFrame({"cik": cik, "pid": pid}).drop_duplicates()
+    pai: dict = {}
+
+    def raiz(a):
+        while pai.setdefault(a, a) != a:
+            a = pai[a]
+        return a
+
+    for c, p in pares.itertuples(index=False):
+        if pd.notna(c) and int(c) not in CIK_QUE_MUDOU_DE_DONO:
+            pai[raiz(("cik", int(c)))] = raiz(("pid", int(p)))
+    return pid.map({p: raiz(("pid", int(p))) for p in pares["pid"].unique()}).factorize()[0]
 
 
 class Precos:
@@ -148,10 +226,12 @@ def montar(p: pd.DataFrame, cad: pd.DataFrame, cr: pd.DataFrame) -> pd.DataFrame
             if nome == "12m":
                 x["saiu_da_bolsa"] = P.ultimo[pid] < f - 10
                 x["preco_saida"] = np.where(x["saiu_da_bolsa"], P.bruto[np.clip(P.ultimo[pid], 0, None), pid], np.nan)
-                jan = P.idx[i + 1:f + 1, pid]
-                with np.errstate(all="ignore"):
-                    x["pico_12m"] = np.nanmax(jan, axis=0) / P.idx_cheio[i, pid] - 1
-                    x["fundo_12m"] = np.nanmin(jan, axis=0) / P.idx_cheio[i, pid] - 1
+                # o melhor e o pior fechamento dentro de cada prazo, e em qual pregão a compra chegou ao dobro
+                jan = P.idx[i + 1:f + 1, pid] / P.idx_cheio[i, pid]
+                for sufixo, n in (PRAZOS_CURTOS | {"12m": len(jan)}).items():
+                    x[f"pico_{sufixo}"], x[f"fundo_{sufixo}"] = np.nanmax(jan[:n], axis=0) - 1, np.nanmin(jan[:n], axis=0) - 1
+                chegou = jan >= 2
+                x["pregoes_ate_dobrar"] = np.where(chegou.any(axis=0), chegou.argmax(axis=0) + 1, np.nan)
 
         # ---- ANTES: último balanço publicado. Se o CIK do mês não tem balanços, usa o principal da ação.
         alt = x["pid"].map(cik_principal)
@@ -171,6 +251,7 @@ def montar(p: pd.DataFrame, cad: pd.DataFrame, cr: pd.DataFrame) -> pd.DataFrame
         partes.append(x)
     r = pd.concat(partes, ignore_index=True)
     r["setor"] = setor(r["sic"])
+    r["empresa"] = numerar_empresas(r["cik"], r["pid"])
     r["p_receita"] = r["valor_mercado"] / r["receita_12m"].where(r["receita_12m"] > 0)
     return r
 
@@ -179,6 +260,8 @@ if __name__ == "__main__":
     p = pd.read_parquet(DADOS / "diario.parquet", columns=["data", "pid", "bruto", "volume", "idx_total", "split_acum"])
     cad = pd.read_parquet(DADOS / "cadastro_encadeado.parquet")
     cr = pd.read_parquet(DADOS / "crescimento.parquet")
+    cad, trocados = corrigir_codigos(cad, cr)
+    print(f"código de outra empresa no cadastro, corrigido em {len(trocados)} ações: {'; '.join(trocados)}")
     r = montar(p, cad, cr)
     r.to_parquet(DADOS / "painel.parquet", index=False)
     com = r[r["ret_12m"].notna()]

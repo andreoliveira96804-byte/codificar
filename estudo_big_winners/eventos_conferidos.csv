@@ -1,0 +1,120 @@
+tipo,data,ticker,destino,quantidade,preco,grupamento,nota
+encerrada,2020-09-02,WLL,,,,,Whiting: recuperação judicial; as ações antigas foram canceladas e o ticker seguiu com ações novas
+encerrada,2020-11-20,FTSI,,,,,"FTS International: recuperação judicial, idem"
+encerrada,2020-11-20,OAS,,,,,"Oasis Petroleum: recuperação judicial, idem"
+encerrada,2024-05-30,INBX,,,,,Inhibrx: comprada pela Sanofi; o ticker seguiu com a empresa separada
+encerrada,2025-09-29,WOLF,,,,,"Wolfspeed: recuperação judicial, idem"
+continua,2019-12-05,CBS,VIAC,,,,CBS virou ViacomCBS
+continua,2020-01-27,ECA,OVV,,,,Encana virou Ovintiv
+continua,2020-03-03,COT,PRMW,,,,Cott comprou a Primo Water e ficou com o nome e o ticker dela
+continua,2020-07-01,IAC,IAC,,,,IAC antiga: cada ação virou uma da nova IAC mais ações da Match
+continua,2020-10-01,BBX,BVH,,,,BBX Capital virou Bluegreen Vacations Holding
+continua,2020-11-17,MYL,VTRS,,,,Mylan virou Viatris
+continua,2020-11-30,AAN,PRG,,,,Aaron's Holdings virou PROG Holdings; o ticker AAN ficou com a empresa separada
+continua,2022-03-15,HFC,DINO,,,,HollyFrontier virou HF Sinclair
+continua,2022-10-03,XPER,ADEA,,,,Xperi Holding virou Adeia; o ticker XPER ficou com a empresa separada
+continua,2023-09-12,WWE,TKO,,,,WWE virou TKO
+continua,2024-01-04,LTHM,ALTM,,,,Livent virou Arcadium Lithium
+continua,2024-07-08,WRK,SW,,,,WestRock virou Smurfit Westrock
+continua,2024-08-01,SMLP,SMC,,,,Summit Midstream deixou de ser sociedade em cotas
+continua,2024-11-11,PRMW,PRMB,,,,Primo Water virou Primo Brands
+continua,2025-07-01,SHYF,AEBI,,,,Shyft virou Aebi Schmidt
+continua,2025-08-07,PARA,PSKY,,,,Paramount Global virou Paramount Skydance
+entrega,2019-06-28,KAR,IAA,1,,,
+entrega,2019-09-11,SATS,DISH,0.23523769,,,negócio de satélites entregue à DISH
+entrega,2019-09-27,JEF,SPB,0.0258,,,7.514.477 ações da Spectrum divididas pelas ações da Jefferies
+entrega,2019-10-01,ENSG,PNTG,0.5,,,
+entrega,2019-10-02,NUAN,CRNC,0.125,,,
+entrega,2019-11-22,REPH,BXRX,0.4,,,
+entrega,2020-01-27,OVV,USD,0,,0.2,cada 5 ações da Encana viraram 1 da Ovintiv
+entrega,2020-02-21,OSTK,USD,0,,1,a entrega de ações digitais foi adiada para abril; a base contou duas vezes
+entrega,2020-03-02,TT,IR,0.8824,,,divisão industrial fundida com a Gardner Denver
+entrega,2020-04-01,HWM,ARNC,0.25,,,
+entrega,2020-04-03,RTX,CARR,1,,,
+entrega,2020-04-03,RTX,OTIS,0.5,,,
+entrega,2020-04-20,MSGS,MSGE,1,,,
+entrega,2020-07-01,IAC,MTCH,2.1584,,,
+entrega,2020-07-01,MTCH,USD,3,,,"fusão com a IAC: 1 ação nova mais US$ 3,00"
+entrega,2020-08-25,SWBI,AOUT,0.25,,,
+entrega,2020-08-27,SPWR,MAXN,0.125,,,
+entrega,2020-09-15,QRTEA,QRTEP,0.03,,,preferencial sem preço na base: dia considerado neutro
+entrega,2020-10-01,BVH,BBXIA,1,,,negociada fora da bolsa: dia considerado neutro
+entrega,2020-10-09,FTV,VNT,0.4,,,
+entrega,2020-11-17,PFE,VTRS,0.124079,,,
+entrega,2020-12-01,PRG,AAN,0.5,,,
+entrega,2021-02-02,VRNT,CGNT,1,,,
+entrega,2021-02-16,FTI,THNPY,0.2,,,negociada fora da bolsa: dia considerado neutro
+entrega,2021-05-25,IAC,VMEO,1.6235,,,
+entrega,2021-06-03,MRK,OGN,0.1,,,
+entrega,2021-07-01,DTE,DTM,0.5,,,
+entrega,2021-07-20,SWI,NABL,0.5,,,
+entrega,2021-08-03,BBWI,VSCO,0.333333,,,
+entrega,2021-10-01,IP,SLVM,0.090909,,,
+entrega,2021-10-05,ZWS,RRX,0.22296103,,,Rexnord: divisão fundida com a Regal
+entrega,2021-10-08,ZD,CCSI,0.333333,,,
+entrega,2021-11-05,BLUE,TSVT,0.333333,,,
+entrega,2021-11-08,ADS,LYLT,0.4,,,
+entrega,2021-12-30,VGR,DOUG,0.5,,,
+entrega,2022-02-02,EXC,CEG,0.333333,,,
+entrega,2022-03-01,ZBH,ZIMV,0.1,,,
+entrega,2022-03-11,BRBR,USD,2.97,,,"1 ação nova mais US$ 2,97"
+entrega,2022-03-11,POST,BRBR,1.267788,,,
+entrega,2022-04-01,BDX,EMBC,0.2,,,
+entrega,2022-04-05,ENOV,ESAB,0.333333,,0.333333,com grupamento de 3 em 1 (antiga Colfax)
+entrega,2022-04-11,T,WBD,0.241917,,,
+entrega,2022-06-30,BBIG,TYDE,0.1,,,
+entrega,2022-07-01,EHC,EHAB,0.5,,,
+entrega,2022-08-02,FTAI,FIP,1,,,
+entrega,2022-08-22,AMC,APE,1,6.00,,APE era preferencial e está fora da base: preço do 1º dia
+entrega,2022-10-03,ADEA,XPER,0.4,,,
+entrega,2022-10-07,LGL,MPTI,0.5,,,
+entrega,2022-11-02,LGND,OABI,4.90007,,,
+entrega,2022-12-09,TGI,USD,0.3,,,3 bônus de subscrição para cada 10 ações; valiam US$ 1.00 cada segundo o balanço
+entrega,2022-12-15,FBIN,MBC,1,,,
+entrega,2023-01-17,JEF,VTS,0.117647,,,
+entrega,2023-04-04,CR,CXT,1,,,
+entrega,2023-04-21,SPHR,MSGE,1,,,
+entrega,2023-06-22,METC,METCB,0.2,,,
+entrega,2023-07-05,BWA,PHIN,0.2,,,
+entrega,2023-07-19,FWONK,BATRK,0.028961,,,
+entrega,2023-08-04,FWONK,LLYVK,0.0428,,,
+entrega,2023-08-04,LSXMA,LLYVA,0.25,,,
+entrega,2023-08-04,LSXMK,LLYVK,0.25,,,
+entrega,2023-10-02,ARMK,VSTS,0.5,,,
+entrega,2023-10-02,DHR,VLTO,0.333333,,,
+entrega,2023-10-02,K,KLG,0.25,,,
+entrega,2023-10-17,VYX,NATL,0.5,,,
+entrega,2023-11-16,ALKS,MURA,0.1,,,
+entrega,2023-12-01,WOR,WS,1,,,
+entrega,2024-01-03,FLEX,NXT,0.17,,,
+entrega,2024-01-04,ALTM,USD,0,,2.406,cada ação da Livent virou 2.406 da Arcadium
+entrega,2024-06-25,ILMN,GRAL,0.166667,,,
+entrega,2024-07-08,SW,USD,5,,,cada ação da WestRock virou 1 da nova empresa mais US$ 5.00
+entrega,2024-07-10,AFCG,SUNS,0.333333,,,
+entrega,2024-08-01,HHH,SEG,0.111111,,,
+entrega,2024-09-30,J,AMTM,1,,,
+entrega,2024-10-01,SITC,CURB,2,,,
+entrega,2024-11-05,BERY,MAGN,0.276305,,,
+entrega,2024-11-13,LBTYA,SNRE,0.2,45.20,,Sunrise é ADS e está fora da base: preço do 1º dia
+entrega,2024-11-13,LBTYK,SNRE,0.2,45.20,,Sunrise é ADS e está fora da base: preço do 1º dia
+entrega,2024-11-26,SEM,CON,0.806971,,,
+entrega,2024-12-03,TTGT,USD,11.6955,,,"fusão com a Informa Tech: 1 ação nova mais US$ 11,70"
+entrega,2025-01-30,FAT,TWNP,0.152021,,,
+entrega,2025-02-07,LEN,MRP,0.5,,,
+entrega,2025-02-28,CMPO,RHLD,0.083333,,,
+entrega,2025-03-10,MPTI,MPTI.WS,1,1.75,,1 bônus de subscrição por ação; a base registrou um desdobramento que não houve
+entrega,2025-04-01,IAC,ANGI,0.5178,,,
+entrega,2025-07-01,AEBI,USD,0,,1.040166,cada ação da Shyft virou 1.040166 da Aebi Schmidt
+entrega,2025-07-15,LBRDA,GLIBA,0.2,,,
+entrega,2025-07-15,LBRDK,GLIBK,0.2,,,
+entrega,2025-07-17,ENVX,ENVXW,0.142857,5.8,1,1 bônus de subscrição para cada 7 ações
+entrega,2025-08-19,VELO,USD,0,,0.066667,Velo3D: grupamento de 15 em 1 feito enquanto a ação estava fora da bolsa
+entrega,2026-01-05,CMCSA,VSNT,0.04,,,
+entrega,2026-06-17,LILA,LILAP,0.1,22.42,1,1 ação preferencial para cada 10 ações
+entrega,2026-06-17,LILAK,LILAP,0.1,22.42,1,1 ação preferencial para cada 10 ações
+entrega,2026-06-29,HON,HONA,0.5,,0.5,com grupamento de 2 em 1
+entrega,2026-07-01,SPGI,MBGL,1,,,
+entrega,2026-10-01,CTVA,VYLR,1,,,
+entrega,2026-10-02,MOD,THRM,0.44619,,,divisão fundida com a Gentherm
+entrega,2026-10-27,MSGK,MSGR,0.5,,,
+entrega,2026-11-13,ENVX,ENVXW,0.25,0.0812,1,1 bônus de subscrição para cada 4 ações

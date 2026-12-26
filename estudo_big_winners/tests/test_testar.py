@@ -16,6 +16,7 @@ def painel_falso(efeito=0.0, meses=40, empresas=300, semente=0):
     x = pd.MultiIndex.from_product([datas, range(empresas)], names=["data", "cik"]).to_frame(index=False)
     n = len(x)
     x["cresc_receita_q"] = rng.normal(0.1, 0.4, n)
+    x["empresa"] = x["cik"]
     x["lucro_q_ant"], x["lucro_q"] = rng.normal(5, 10, n), rng.normal(6, 10, n)
     x["sim_lucro_q"] = (x["lucro_q"] - x["lucro_q_ant"]) / ((x["lucro_q"].abs() + x["lucro_q_ant"].abs()) / 2)
     x["situacao_lucro_q"] = "lucro caiu"
@@ -82,3 +83,43 @@ def test_testador_reproduz_a_tabela_principal(t, monkeypatch):
                  ("excesso", "excesso"), ("excesso_min", "excesso_min"), ("observacoes", "empresa_mes")):
         assert li[a] == pytest.approx(tb[b]), a
     assert g[[d[0] for d in t.DESFECHOS]].sum(axis=1).to_numpy() == pytest.approx(1)
+
+
+def test_lista_das_que_dobraram_e_cruzamento_das_faixas(t):
+    x = painel_falso(meses=6, empresas=40)
+    x["pid"], x["ticker"], x["name"], x["filed"], x["preco"], x["cresc_lucro_q"] = x["cik"], "T" + x["cik"].astype(str), "Empresa", x["data"], 10.0, 0.1
+    x["situacao_lucro_q"] = np.random.default_rng(5).choice(t.ORDEM_LUCRO, len(x))
+    x[["ret_12m", "pico_60p", "fundo_60p", "pico_90p", "fundo_90p"]], x["pregoes_ate_dobrar"] = 0.0, 50
+    x.loc[x["cik"] == 7, "ret_12m"] = [0.2, 1.0, 3.0, 3.0, 1.5, -0.9]  # dobrou em 4 meses; o melhor resultado se repete
+    x.loc[(x["cik"] == 8) & (x["data"] == x["data"].max()), "ret_12m"] = 1.2
+    x.loc[(x["cik"] == 9) & (x["data"] == x["data"].min()), ["pico_60p", "pico_90p", "fundo_90p"]] = 1.3, 1.6, -0.6  # dobrou rápido e devolveu
+    x["pico_12m"] = x[["ret_12m", "pico_90p"]].max(axis=1)
+    y = t.preparar(x)
+    lista = t.dobraram(y, pd.Series({7: "NOVO", 8: "T8", 9: "T9"}))
+    d = lista[lista["prazo"] == "12 meses"]
+    assert d["ticker"].tolist() == ["T7", "T8"] and d["alta"].tolist() == [3.0, 1.2]  # uma linha por empresa, da maior alta para a menor
+    assert d["data"].iloc[0] == sorted(x["data"].unique())[2] and d["meses_que_dobrou"].tolist() == [4, 1]  # empate: fica o mês mais antigo
+    assert d["ticker_depois"].iloc[0] == "NOVO" and pd.isna(d["ticker_depois"].iloc[1])
+    curtos = lista[lista["prazo"] != "12 meses"]
+    assert curtos["ticker"].tolist() == ["T9", "T9"] and curtos["alta"].tolist() == [1.3, 1.6]
+    cruz = t.cruzar_faixas(y, lista)
+    for prazo, empresas, compras, caiu in (("60 pregões", 1, 1, 0), ("90 pregões", 1, 1, 1), ("12 meses", 2, 5, 1)):
+        c = cruz[cruz["prazo"] == prazo].set_index(["faixa_receita", "faixa_lucro"])
+        assert c.loc[("todas", "todas"), ["empresas_que_dobraram", "compras"]].tolist() == [empresas, len(y)]
+        assert c.loc[("todas", "todas"), ["ganhou", "perdeu"]].tolist() == pytest.approx([compras / len(y), caiu / len(y)])
+        miolo = c[(c.index.get_level_values(0) != "todas") & (c.index.get_level_values(1) != "todas")]
+        assert miolo["compras"].sum() == len(y) and miolo["empresas_que_dobraram"].sum() == empresas
+    r = t.resumo_dos_prazos(y, lista, cruz)
+    assert r["60 pregões"]["ainda_o_dobro_em_12m"] == 0 and r["12 meses"]["ainda_o_dobro_em_12m"] == 1
+    assert r["em algum momento dos 12 meses"]["empresas"] == 3
+
+
+def test_nome_curto(mod):
+    casos = {"Stitch Fix, Inc. Class A Common Stock": "Stitch Fix", "MGM RESORTS INTERNATIONAL": "MGM Resorts International", "GameStop Corp. Class A": "GameStop",
+             "WORTHINGTON INDUSTRIES, INC. COMMON SHARES": "Worthington Industries", "TechnipFMC plc Ordinary Share": "TechnipFMC", "The Timken Company": "Timken",
+             "M/I Homes, Inc.": "M/I Homes", "Bed Bath & Beyond Inc": "Bed Bath & Beyond", "Tilray, Inc. Class 2": "Tilray", "KB Home": "KB Home",
+             "Titan International, Inc.(Delaware)": "Titan International", "FuelCell Energy Inc NEW Common Stock": "FuelCell Energy",
+             "THE RUBICON PROJECT, INC.": "Rubicon Project", "FIVE9, INC.": "Five9", "Andersons Inc/The": "Andersons", "Horizon Therapeutics Public Limited Company": "Horizon Therapeutics"}
+    f = mod("07_exportar_relatorio").nome_curto
+    assert {k: f(k) for k in casos} == casos
+

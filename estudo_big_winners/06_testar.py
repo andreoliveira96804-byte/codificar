@@ -34,6 +34,10 @@ FAIXAS_RECEITA = [-np.inf, 0, 0.10, 0.25, 0.50, 1.00, np.inf]
 NOMES_RECEITA = ["caiu", "0 a 10%", "10 a 25%", "25 a 50%", "50 a 100%", "mais de 100%"]
 ORDEM_LUCRO = ["virou prejuízo", "prejuízo maior ou igual", "prejuízo menor", "virou lucro", "lucro caiu",
                "lucro subiu até 25%", "lucro subiu 25% a 100%", "lucro mais que dobrou"]
+PREJUIZO = "no prejuízo"  # as três primeiras juntas
+# Três réguas para a lista das que dobraram. O estudo usa a última: comprar, segurar 12 meses e ver quanto valia no fim.
+# Nas outras, basta ter fechado algum pregão (dia de bolsa aberta) do prazo valendo o dobro. Colunas: a alta e a queda.
+PRAZOS = {"60 pregões": ("pico_60p", "fundo_60p"), "90 pregões": ("pico_90p", "fundo_90p"), "12 meses": ("ret_12m", "ret_12m")}
 GRUPOS = ["receita e lucro", "só receita", "só lucro", "nenhum dos dois"]
 BLOCO = 12               # meses: janelas de 12 meses se sobrepõem, então sorteamos anos inteiros
 N_BOOT = 2000
@@ -122,7 +126,7 @@ def tabela(x: pd.DataFrame, grupo: str) -> pd.DataFrame:
     for nome, d in mes.groupby(grupo, observed=False):
         d, y = d.sort_values("data"), x[x[grupo] == nome]
         li = {"faixa": nome, "empresa_mes": int(d["n"].sum()), "acoes_por_mes": d["n"].mean(),
-              "empresas": y["cik"].nunique(), "empresas_que_dobraram": y.loc[y["ganhou"] == 1, "cik"].nunique()}
+              "empresas": y["empresa"].nunique(), "empresas_que_dobraram": y.loc[y["ganhou"] == 1, "empresa"].nunique()}
         for c in ("ganhou", "perdeu", "media", "mediana", "excesso"):
             li[c] = d[c].mean()
             li[c + "_min"], li[c + "_max"] = ic95(d[c])
@@ -383,7 +387,7 @@ def grade_do_testador(x: pd.DataFrame, tamanho: str) -> list[dict]:
     x = x.sort_values("data")
     datas, mes = np.unique(x["data"].to_numpy(), return_inverse=True)
     anos, n_mes = pd.DatetimeIndex(datas).year, len(datas)
-    ret, exc, cik = x["ret"].to_numpy(), x["excesso"].to_numpy(), x["cik"].to_numpy()
+    ret, exc, empresa = x["ret"].to_numpy(), x["excesso"].to_numpy(), x["empresa"].to_numpy()
     # intervalos fechados nas pontas que importam: perdeu = <= -50%; dobrou = >= +100%
     faixa = np.select([ret <= PERDEU, ret < 0, ret < 0.5, ret < GANHOU], [0, 1, 2, 3], 4)
     linhas = []
@@ -401,7 +405,7 @@ def grade_do_testador(x: pd.DataFrame, tamanho: str) -> list[dict]:
                 nw, ic = ({"media": 0.0, "p": None}, (0.0, 0.0)) if m.all() else (newey_west(e), ic95(e))
                 linhas.append({
                     "tamanho": tamanho, "receita_min": "qualquer" if r is None else f"{r:.0%}", "lucro_min": "qualquer" if lu is None else f"{lu:.0%}",
-                    "virada": "sim" if virada else "não", "observacoes": int(m.sum()), "empresas": len(np.unique(cik[m])),
+                    "virada": "sim" if virada else "não", "observacoes": int(m.sum()), "empresas": len(np.unique(empresa[m])),
                     "acoes_por_mes": float(n.mean()), "meses": int(com.sum()),
                     **{nome: float(media((faixa == k).astype(float)).mean()) for k, (nome, _, _) in enumerate(DESFECHOS)},
                     "retorno_medio": float(media(ret).mean()),
@@ -419,12 +423,60 @@ def exemplos(x: pd.DataFrame, n=8, valor_min=2e9) -> pd.DataFrame:
     listas = {"acerto": (dentro, False), "erro": (dentro, True), "ficou de fora": (~dentro, False)}
     partes = []
     for tipo, (m, crescente) in listas.items():
-        d = x[m].sort_values("ret", ascending=crescente).drop_duplicates("cik")
+        d = x[m].sort_values("ret", ascending=crescente).drop_duplicates("empresa")
         if tipo == "ficou de fora":
-            d = d[~d["cik"].isin(partes[0]["cik"])]
+            d = d[~d["empresa"].isin(partes[0]["empresa"])]
         partes.append(d.head(n).assign(tipo=tipo))
-    c = ["tipo", "ticker", "nome_sec", "data", "filed", "cresc_receita_q", "situacao_lucro_q", "cresc_lucro_q", "ret"]
+    c = ["tipo", "ticker", "name", "data", "filed", "cresc_receita_q", "situacao_lucro_q", "cresc_lucro_q", "ret"]
     return pd.concat(partes)[c]
+
+
+def dobraram(x: pd.DataFrame, ultimo_ticker: pd.Series) -> pd.DataFrame:
+    """Todas as empresas que dobraram em cada prazo: uma linha por empresa, no mês de compra que mais rendeu.
+
+    É um olhar para trás: na época ninguém sabia qual seria o melhor mês. Por isso a contagem por faixa
+    não mede chance. Quem mede é `cruzar_faixas`, que olha todas as compras, inclusive as que deram errado."""
+    partes = []
+    for prazo, (alta, _) in PRAZOS.items():
+        w = x[x[alta] >= GANHOU]
+        d = w.sort_values([alta, "data"], ascending=[False, True]).drop_duplicates("empresa")
+        ultimo = d["pid"].map(ultimo_ticker)
+        partes.append(d.assign(prazo=prazo, alta=d[alta], meses_que_dobrou=d["empresa"].map(w["empresa"].value_counts()),
+                               passou_no_criterio=np.where(d["grupo"] == GRUPOS[0], "sim", "não"), ticker_depois=ultimo.where(ultimo != d["ticker"])))
+    return pd.concat(partes)[["prazo", "ticker", "ticker_depois", "name", "data", "filed", "preco", "valor_mercado", "cresc_receita_q", "faixa_receita",
+                              "situacao_lucro_q", "cresc_lucro_q", "passou_no_criterio", "alta", "pregoes_ate_dobrar", "ret_12m", "meses_que_dobrou"]]
+
+
+def cruzar_faixas(x: pd.DataFrame, lista: pd.DataFrame) -> pd.DataFrame:
+    """Prazo x receita x lucro. Em cada combinação: quantas empresas da lista das que dobraram e, entre TODAS as
+    compras, a fração que dobrou e a que caiu mais da metade (cada mês pesa igual, como no resto do estudo).
+
+    As três situações de prejuízo viram uma: sobre prejuízo não se calcula crescimento."""
+    junta = dict.fromkeys(ORDEM_LUCRO[:3], PREJUIZO)
+    lucro_x, linhas = x["situacao_lucro_q"].astype(object).replace(junta), []
+    for prazo, (alta, queda) in PRAZOS.items():
+        y, d = x.assign(ganhou=(x[alta] >= GANHOU).astype(float), perdeu=(x[queda] <= PERDEU).astype(float)), lista[lista["prazo"] == prazo]
+        lucro_d = d["situacao_lucro_q"].astype(object).replace(junta)
+        for r in ["todas", *NOMES_RECEITA]:
+            for lucro in ["todas", PREJUIZO, *ORDEM_LUCRO[3:]]:
+                m, n = (((t["faixa_receita"] == r) | (r == "todas")) & ((s == lucro) | (lucro == "todas")) for t, s in ((y, lucro_x), (d, lucro_d)))
+                linhas.append({"prazo": prazo, "faixa_receita": r, "faixa_lucro": lucro, "empresas_que_dobraram": int(n.sum()), "compras": int(m.sum()),
+                               "ganhou": por_mes(y, m, "ganhou").mean(), "perdeu": por_mes(y, m, "perdeu").mean()})
+    return pd.DataFrame(linhas)
+
+
+def resumo_dos_prazos(x: pd.DataFrame, lista: pd.DataFrame, cruz: pd.DataFrame) -> dict:
+    """Para cada prazo: quantas empresas, de que ano eram as compras e o que sobrou da alta no fim dos 12 meses."""
+    out = {}
+    for prazo, d in lista.groupby("prazo", sort=False):
+        w = x[x[PRAZOS[prazo][0]] >= GANHOU]
+        c = cruz[(cruz["prazo"] == prazo) & (cruz["faixa_receita"] == "todas") & (cruz["faixa_lucro"] == "todas")].iloc[0]
+        out[prazo] = {"empresas": len(d), "compras_que_dobraram": len(w), "ganhou": float(c["ganhou"]), "perdeu": float(c["perdeu"]),
+                      "no_criterio": int((d["passou_no_criterio"] == "sim").sum()), "por_ano": {str(k): int(v) for k, v in d["data"].dt.year.value_counts().sort_index().items()},
+                      "ainda_o_dobro_em_12m": float((w["ret_12m"] >= GANHOU).mean()), "ret_12m_mediano": float(w["ret_12m"].median())}
+    tocou = x.assign(ganhou=(x["pico_12m"] >= GANHOU).astype(float))
+    out["em algum momento dos 12 meses"] = {"empresas": int(tocou.loc[tocou["ganhou"] == 1, "empresa"].nunique()), "ganhou": float(por_mes(tocou, x.index, "ganhou").mean())}
+    return out
 
 
 def funil(r: pd.DataFrame) -> list[dict]:
@@ -452,12 +504,12 @@ def executar() -> dict:
     crit, so_rec = x["grupo"] == GRUPOS[0], x["grupo"] == GRUPOS[1]
     todos = x.index
     out: dict = {"amostra": {
-        "empresa_mes": len(x), "empresas": int(x["cik"].nunique()), "balancos": int(x["adsh"].nunique()),
+        "empresa_mes": len(x), "empresas": int(x["empresa"].nunique()), "balancos": int(x["adsh"].nunique()),
         "meses": int(x["data"].nunique()), "inicio": f"{x.data.min():%Y-%m-%d}", "fim": f"{x.data.max():%Y-%m-%d}",
         "ultimo_desfecho": f"{fim_do_horizonte(x.data.max(), 12):%Y-%m-%d}", "acoes_por_mes": len(x) / x["data"].nunique(),
         "saiu_da_bolsa": float(x["saiu_da_bolsa"].astype(float).mean()),
         **{f"base_{c}": float(por_mes(x, todos, c).mean()) for c in ("ganhou", "perdeu", "ret")},
-        "empresas_que_dobraram": int(x.loc[x["ganhou"] == 1, "cik"].nunique())}}
+        "empresas_que_dobraram": int(x.loc[x["ganhou"] == 1, "empresa"].nunique())}}
 
     for col in ("grupo", "faixa_receita", "faixa_lucro"):
         t = tabela(x, col)
@@ -492,6 +544,12 @@ def executar() -> dict:
     out["carteiras"] = resumo_carteiras(S)
     out["funil"] = funil(_R)
     exemplos(x).to_csv(RESULTADOS / "exemplos.csv", index=False, float_format="%.4f")
+    cad = pd.read_parquet(DADOS / "cadastro_encadeado.parquet", columns=["data", "pid", "ticker"])
+    lista = dobraram(x, cad.sort_values("data").groupby("pid")["ticker"].last())
+    lista.to_csv(RESULTADOS / "dobraram.csv", index=False, float_format="%.4f")
+    cruz = cruzar_faixas(x, lista)
+    cruz.to_csv(RESULTADOS / "dobraram_por_faixa.csv", index=False, float_format="%.5f")
+    out["dobraram"] = resumo_dos_prazos(x, lista, cruz)
     with ProcessPoolExecutor(4) as ex:
         grades = [ex.submit(grade_do_testador, x, t) for t in TAMANHOS]
         f1, f2, f3 = ex.submit(placebo, x), ex.submit(fora_da_amostra, x), ex.submit(sorteio_de_carteiras, x)
@@ -515,6 +573,7 @@ if __name__ == "__main__":
     print(f"{'grupo':18s} {'dobrou':>8s} {'caiu>50%':>9s} {'excesso':>9s}   IC 95%")
     for g in o["grupo"]:
         print(f"{g['faixa']:18s} {g['ganhou']:8.1%} {g['perdeu']:9.1%} {g['excesso']:+9.1%}   [{g['excesso_min']:+.1%}, {g['excesso_max']:+.1%}]")
+    print("\nQuantas dobraram: " + "; ".join(f"{k}, {v['empresas']:,} empresas ({v['ganhou']:.1%} das compras)" for k, v in o["dobraram"].items()))
     c = o["carteiras"]
     print(f"\nCarteira do critério: {c['receita e lucro']['retorno_anual']:.1%}/ano | ação média {c['ação média']['retorno_anual']:.1%} | S&P 500 {c['S&P 500']['retorno_anual']:.1%}")
     for k in ("receita e lucro menos ação média", "receita e lucro menos S&P 500"):

@@ -1,0 +1,148 @@
+prazo,faixa_receita,faixa_lucro,empresas_que_dobraram,compras,ganhou,perdeu
+60 pregões,todas,todas,645,147593,0.01066,0.02642
+60 pregões,todas,no prejuízo,414,41343,0.02410,0.05210
+60 pregões,todas,virou lucro,76,14305,0.01538,0.02750
+60 pregões,todas,lucro caiu,71,38775,0.00366,0.01702
+60 pregões,todas,lucro subiu até 25%,16,19904,0.00121,0.01101
+60 pregões,todas,lucro subiu 25% a 100%,25,18993,0.00254,0.01254
+60 pregões,todas,lucro mais que dobrou,43,14273,0.00887,0.02194
+60 pregões,caiu,todas,254,44084,0.01257,0.03020
+60 pregões,caiu,no prejuízo,188,14993,0.02737,0.05482
+60 pregões,caiu,virou lucro,16,2515,0.01227,0.02987
+60 pregões,caiu,lucro caiu,37,18557,0.00412,0.01646
+60 pregões,caiu,lucro subiu até 25%,5,3667,0.00171,0.01358
+60 pregões,caiu,lucro subiu 25% a 100%,4,2395,0.00344,0.01637
+60 pregões,caiu,lucro mais que dobrou,4,1957,0.00502,0.02298
+60 pregões,0 a 10%,todas,94,39334,0.00482,0.01950
+60 pregões,0 a 10%,no prejuízo,46,6799,0.01600,0.04442
+60 pregões,0 a 10%,virou lucro,14,2743,0.00838,0.02395
+60 pregões,0 a 10%,lucro caiu,16,11950,0.00175,0.01647
+60 pregões,0 a 10%,lucro subiu até 25%,5,9184,0.00077,0.00874
+60 pregões,0 a 10%,lucro subiu 25% a 100%,4,5580,0.00104,0.01241
+60 pregões,0 a 10%,lucro mais que dobrou,9,3078,0.00410,0.01664
+60 pregões,10 a 25%,todas,95,32801,0.00723,0.01978
+60 pregões,10 a 25%,no prejuízo,51,7400,0.01827,0.04079
+60 pregões,10 a 25%,virou lucro,11,3089,0.00740,0.01785
+60 pregões,10 a 25%,lucro caiu,11,5765,0.00391,0.01826
+60 pregões,10 a 25%,lucro subiu até 25%,4,5636,0.00085,0.01044
+60 pregões,10 a 25%,lucro subiu 25% a 100%,8,7100,0.00248,0.01026
+60 pregões,10 a 25%,lucro mais que dobrou,10,3811,0.00520,0.01897
+60 pregões,25 a 50%,todas,78,17136,0.01564,0.02891
+60 pregões,25 a 50%,no prejuízo,51,5972,0.02545,0.04480
+60 pregões,25 a 50%,virou lucro,6,2426,0.01598,0.02932
+60 pregões,25 a 50%,lucro caiu,5,1795,0.00593,0.02103
+60 pregões,25 a 50%,lucro subiu até 25%,0,1164,0.00092,0.01697
+60 pregões,25 a 50%,lucro subiu 25% a 100%,7,2973,0.00484,0.01374
+60 pregões,25 a 50%,lucro mais que dobrou,9,2806,0.01624,0.02778
+60 pregões,50 a 100%,todas,66,8326,0.02956,0.04336
+60 pregões,50 a 100%,no prejuízo,41,3275,0.03790,0.06861
+60 pregões,50 a 100%,virou lucro,18,1772,0.04622,0.03246
+60 pregões,50 a 100%,lucro caiu,0,527,0.00897,0.01380
+60 pregões,50 a 100%,lucro subiu até 25%,2,192,0.02542,0.02542
+60 pregões,50 a 100%,lucro subiu 25% a 100%,0,779,0.00000,0.01528
+60 pregões,50 a 100%,lucro mais que dobrou,5,1781,0.01631,0.02763
+60 pregões,mais de 100%,todas,58,5912,0.03840,0.05987
+60 pregões,mais de 100%,no prejuízo,37,2904,0.04129,0.07860
+60 pregões,mais de 100%,virou lucro,11,1760,0.02808,0.03939
+60 pregões,mais de 100%,lucro caiu,2,181,0.01712,0.04338
+60 pregões,mais de 100%,lucro subiu até 25%,0,61,0.00000,0.11966
+60 pregões,mais de 100%,lucro subiu 25% a 100%,2,166,0.01716,0.01681
+60 pregões,mais de 100%,lucro mais que dobrou,6,840,0.03898,0.04299
+90 pregões,todas,todas,969,147593,0.02208,0.04736
+90 pregões,todas,no prejuízo,578,41343,0.04615,0.09434
+90 pregões,todas,virou lucro,108,14305,0.03117,0.04957
+90 pregões,todas,lucro caiu,129,38775,0.00867,0.02953
+90 pregões,todas,lucro subiu até 25%,22,19904,0.00331,0.01862
+90 pregões,todas,lucro subiu 25% a 100%,49,18993,0.00666,0.02352
+90 pregões,todas,lucro mais que dobrou,83,14273,0.02341,0.03863
+90 pregões,caiu,todas,425,44084,0.02517,0.05512
+90 pregões,caiu,no prejuízo,292,14993,0.05165,0.09736
+90 pregões,caiu,virou lucro,30,2515,0.03013,0.05736
+90 pregões,caiu,lucro caiu,78,18557,0.00900,0.03000
+90 pregões,caiu,lucro subiu até 25%,6,3667,0.00297,0.02118
+90 pregões,caiu,lucro subiu 25% a 100%,8,2395,0.00545,0.03073
+90 pregões,caiu,lucro mais que dobrou,11,1957,0.01810,0.04686
+90 pregões,0 a 10%,todas,131,39334,0.00995,0.03341
+90 pregões,0 a 10%,no prejuízo,54,6799,0.02682,0.07811
+90 pregões,0 a 10%,virou lucro,15,2743,0.01429,0.04131
+90 pregões,0 a 10%,lucro caiu,23,11950,0.00501,0.02692
+90 pregões,0 a 10%,lucro subiu até 25%,11,9184,0.00209,0.01471
+90 pregões,0 a 10%,lucro subiu 25% a 100%,10,5580,0.00491,0.02058
+90 pregões,0 a 10%,lucro mais que dobrou,18,3078,0.01262,0.02837
+90 pregões,10 a 25%,todas,130,32801,0.01657,0.03615
+90 pregões,10 a 25%,no prejuízo,67,7400,0.03771,0.07967
+90 pregões,10 a 25%,virou lucro,10,3089,0.01634,0.03347
+90 pregões,10 a 25%,lucro caiu,19,5765,0.01039,0.02984
+90 pregões,10 a 25%,lucro subiu até 25%,5,5636,0.00380,0.01735
+90 pregões,10 a 25%,lucro subiu 25% a 100%,12,7100,0.00620,0.01865
+90 pregões,10 a 25%,lucro mais que dobrou,17,3811,0.01660,0.03216
+90 pregões,25 a 50%,todas,121,17136,0.03452,0.05300
+90 pregões,25 a 50%,no prejuízo,66,5972,0.04934,0.08565
+90 pregões,25 a 50%,virou lucro,17,2426,0.04119,0.05543
+90 pregões,25 a 50%,lucro caiu,7,1795,0.01523,0.03583
+90 pregões,25 a 50%,lucro subiu até 25%,0,1164,0.00284,0.02942
+90 pregões,25 a 50%,lucro subiu 25% a 100%,15,2973,0.01206,0.02995
+90 pregões,25 a 50%,lucro mais que dobrou,16,2806,0.03521,0.04878
+90 pregões,50 a 100%,todas,89,8326,0.05579,0.08050
+90 pregões,50 a 100%,no prejuízo,50,3275,0.06759,0.12735
+90 pregões,50 a 100%,virou lucro,26,1772,0.07524,0.05746
+90 pregões,50 a 100%,lucro caiu,0,527,0.01645,0.03525
+90 pregões,50 a 100%,lucro subiu até 25%,0,192,0.04661,0.05791
+90 pregões,50 a 100%,lucro subiu 25% a 100%,0,779,0.00064,0.03362
+90 pregões,50 a 100%,lucro mais que dobrou,13,1781,0.04696,0.05284
+90 pregões,mais de 100%,todas,73,5912,0.06468,0.10204
+90 pregões,mais de 100%,no prejuízo,49,2904,0.07177,0.13099
+90 pregões,mais de 100%,virou lucro,10,1760,0.04813,0.07634
+90 pregões,mais de 100%,lucro caiu,2,181,0.01712,0.07420
+90 pregões,mais de 100%,lucro subiu até 25%,0,61,0.00000,0.19658
+90 pregões,mais de 100%,lucro subiu 25% a 100%,4,166,0.06127,0.03445
+90 pregões,mais de 100%,lucro mais que dobrou,8,840,0.07239,0.06528
+12 meses,todas,todas,1423,147593,0.06074,0.06932
+12 meses,todas,no prejuízo,635,41343,0.09689,0.14104
+12 meses,todas,virou lucro,137,14305,0.07712,0.08110
+12 meses,todas,lucro caiu,308,38775,0.04033,0.03776
+12 meses,todas,lucro subiu até 25%,97,19904,0.02606,0.02103
+12 meses,todas,lucro subiu 25% a 100%,123,18993,0.04313,0.03022
+12 meses,todas,lucro mais que dobrou,123,14273,0.07018,0.04807
+12 meses,caiu,todas,511,44084,0.06376,0.08143
+12 meses,caiu,no prejuízo,277,14993,0.10109,0.13883
+12 meses,caiu,virou lucro,29,2515,0.06935,0.08817
+12 meses,caiu,lucro caiu,150,18557,0.04186,0.04451
+12 meses,caiu,lucro subiu até 25%,16,3667,0.02420,0.02725
+12 meses,caiu,lucro subiu 25% a 100%,18,2395,0.04197,0.04682
+12 meses,caiu,lucro mais que dobrou,21,1957,0.06867,0.06172
+12 meses,0 a 10%,todas,322,39334,0.03752,0.04124
+12 meses,0 a 10%,no prejuízo,82,6799,0.06190,0.10536
+12 meses,0 a 10%,virou lucro,29,2743,0.05278,0.06431
+12 meses,0 a 10%,lucro caiu,93,11950,0.03121,0.02426
+12 meses,0 a 10%,lucro subiu até 25%,44,9184,0.02093,0.01530
+12 meses,0 a 10%,lucro subiu 25% a 100%,36,5580,0.03162,0.01982
+12 meses,0 a 10%,lucro mais que dobrou,38,3078,0.05102,0.03867
+12 meses,10 a 25%,todas,264,32801,0.05650,0.05434
+12 meses,10 a 25%,no prejuízo,86,7400,0.08259,0.12396
+12 meses,10 a 25%,virou lucro,30,3089,0.06930,0.06785
+12 meses,10 a 25%,lucro caiu,43,5765,0.04013,0.04472
+12 meses,10 a 25%,lucro subiu até 25%,30,5636,0.03367,0.01853
+12 meses,10 a 25%,lucro subiu 25% a 100%,45,7100,0.04534,0.02532
+12 meses,10 a 25%,lucro mais que dobrou,30,3811,0.06585,0.03854
+12 meses,25 a 50%,todas,164,17136,0.09374,0.08343
+12 meses,25 a 50%,no prejuízo,84,5972,0.10744,0.15217
+12 meses,25 a 50%,virou lucro,21,2426,0.10501,0.08907
+12 meses,25 a 50%,lucro caiu,16,1795,0.07642,0.05125
+12 meses,25 a 50%,lucro subiu até 25%,5,1164,0.03486,0.03571
+12 meses,25 a 50%,lucro subiu 25% a 100%,20,2973,0.06924,0.03844
+12 meses,25 a 50%,lucro mais que dobrou,18,2806,0.09443,0.04697
+12 meses,50 a 100%,todas,98,8326,0.11827,0.12196
+12 meses,50 a 100%,no prejuízo,64,3275,0.13840,0.18911
+12 meses,50 a 100%,virou lucro,15,1772,0.11394,0.11028
+12 meses,50 a 100%,lucro caiu,4,527,0.05914,0.06756
+12 meses,50 a 100%,lucro subiu até 25%,2,192,0.12288,0.04718
+12 meses,50 a 100%,lucro subiu 25% a 100%,4,779,0.08128,0.06800
+12 meses,50 a 100%,lucro mais que dobrou,9,1781,0.10345,0.08678
+12 meses,mais de 100%,todas,64,5912,0.09850,0.16747
+12 meses,mais de 100%,no prejuízo,42,2904,0.11679,0.22315
+12 meses,mais de 100%,virou lucro,13,1760,0.07504,0.12047
+12 meses,mais de 100%,lucro caiu,2,181,0.02035,0.14008
+12 meses,mais de 100%,lucro subiu até 25%,0,61,0.04915,0.12393
+12 meses,mais de 100%,lucro subiu 25% a 100%,0,166,0.04902,0.09109
+12 meses,mais de 100%,lucro mais que dobrou,7,840,0.12893,0.10025

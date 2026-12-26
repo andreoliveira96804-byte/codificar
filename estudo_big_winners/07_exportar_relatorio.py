@@ -25,20 +25,49 @@ SITUACOES = {
 LUCRO_CURTO = {
     "virou prejuízo": "virou prejuízo", "prejuízo maior ou igual": "prejuízo maior", "prejuízo menor": "prejuízo menor", "virou lucro": "saiu do prejuízo",
     "lucro caiu": "caiu", "lucro subiu até 25%": "até +25%", "lucro subiu 25% a 100%": "+25% a +100%", "lucro mais que dobrou": "mais que dobrou"}
+LUCROS = {k: "No prejuízo" if k in T.ORDEM_LUCRO[:3] else v for k, v in SITUACOES.items()}
 RECEITAS = {"caiu": "Receita caiu", "0 a 10%": "Subiu até 10%", "10 a 25%": "Subiu de 10% a 25%", "25 a 50%": "Subiu de 25% a 50%",
             "50 a 100%": "Subiu de 50% a 100%", "mais de 100%": "Mais que dobrou"}
+PRAZOS = {"60 pregões": "60", "90 pregões": "90", "12 meses": "12m"}
 
 
 def pct(v, casas=1):
     return None if v is None or pd.isna(v) else round(100 * float(v), casas) + 0.0
 
 
+# o que sobra no fim do nome oficial e não ajuda a reconhecer a empresa: tipo de ação e forma jurídica
+TIPO_DE_ACAO = re.compile(r"[\s,]+(((class|cl|series) [a-z0-9]\b|(voting |subordinate voting |ordinary |common |paired |registered )+(stock|shares?|units?)|american depositary|limited partnership units?).*"
+                          r"|new|common|\((the|new|delaware|de|nevada|holding company|holdings?)\))$|/[a-z]{2,3}$", re.I)
+FORMA_JURIDICA = re.compile(r"[\s,&]+(public|incorporated|inc|corporation|corp|company|co|plc|limited|ltd|llc|l\.?p|n\.?v|s\.?a|s\.?e|ag|holdings?|pbc|usa)[.,]*$", re.I)
+COMUNS = {"AIR", "ALL", "BAY", "BIG", "GAS", "NEW", "OIL", "RED", "SEA", "SUN"}  # palavras curtas que não são siglas
+MINUSCULAS = {"of", "and", "for", "the", "in", "by"}
+CORRIGIDOS = {  # nomes que o cadastro traz com erro de digitação ou sem as maiúsculas da marca
+    "Eton Pharmaceutcials": "Eton Pharmaceuticals", "Commault Systems": "Commvault Systems", "Matsons": "Matson", "NetFlix": "Netflix", "Nvidia": "NVIDIA",
+    "Applovin": "AppLovin", "Cbre Group": "CBRE Group", "G-Iii Apparel Group": "G-III Apparel Group", "Polyone": "PolyOne", "Hubspot": "HubSpot",
+    "Cleanspark": "CleanSpark", "Ringcentral": "RingCentral", "Pultegroup": "PulteGroup", "Epam Systems": "EPAM Systems", "Aecom": "AECOM", "Oneok": "ONEOK",
+    "Aaon": "AAON", "Imax": "IMAX", "Icad": "iCAD", "Timkensteel": "TimkenSteel", "Skywest": "SkyWest", "Seaworld Entertainment": "SeaWorld Entertainment",
+    "Corelogic": "CoreLogic", "Dillards": "Dillard's", "Victorias Secret": "Victoria's Secret", "News": "News Corp", "Freedom": "Freedom Holding", "PROG": "PROG Holdings",
+    "Ii-Vi": "II-VI", "Hollyfrontier": "HollyFrontier", "Maxlinear": "MaxLinear", "Neophotonics": "NeoPhotonics", "Cohen": "Cohen & Company",
+    "Allscripts-Misys Healthcare Solution": "Allscripts Healthcare Solutions"}
+
+
 def nome_curto(nome: str) -> str:
-    """BLOOM ENERGY CORP -> Bloom Energy"""
-    n = re.sub(r"[,.]", "", nome).upper()
-    n = re.sub(r"( (INC|CORP|CO|PLC|LTD|HOLDINGS|TECHNOLOGY HOLDINGS|USA))+$", "", n)
-    proprios = {"SOLAREDGE": "SolarEdge", "APPLOVIN": "AppLovin", "GROWGENERATION": "GrowGeneration"}
-    return " ".join(proprios.get(x, x.capitalize()) for x in n.split())
+    """Stitch Fix, Inc. Class A Common Stock -> Stitch Fix; MGM RESORTS INTERNATIONAL -> MGM Resorts International"""
+    def palavra(p: str) -> str:
+        if p.lower() in MINUSCULAS:
+            return p.lower()
+        letras = re.sub("[^A-Z]", "", p)
+        sigla = p not in COMUNS and (len(letras) <= 3 or not re.search("[AEIOUY]", p))
+        return p if sigla else "-".join(k.capitalize() for k in p.split("-"))
+    n = re.sub(r"[\s\ufffd]+", " ", re.sub(r"\bInc\.(?=\S)", "Inc. ", nome)).strip()
+    while (m := TIPO_DE_ACAO.sub("", n)) != n and m:
+        n = m
+    if n == n.upper():  # nome que veio todo em maiúsculas: só as siglas continuam assim
+        n = " ".join(palavra(p) for p in n.split())
+    while (m := FORMA_JURIDICA.sub("", n)) != n and m:
+        n = m
+    n = re.sub(r"^the ", "", n, flags=re.I).strip(" ,&")
+    return CORRIGIDOS.get(n, n[:1].upper() + n[1:] if n[:4].islower() and " " not in n else n)
 
 
 def linha(nome: str, g: dict, **extra) -> dict:
@@ -82,6 +111,9 @@ def montar(o: dict) -> dict[str, tuple[list[dict], list]]:
         "vencedoras_prejuizo": pct(o["visao_inversa"]["vencedoras_com_prejuizo"], 0), "todas_prejuizo": pct(o["visao_inversa"]["todas_com_prejuizo"], 0),
         "vencedoras_criterio": pct(o["visao_inversa"]["vencedoras_no_criterio"], 0),
         "auc_crescimento": pct(o["fora_da_amostra"]["ganhou | só crescimento"]["auc"], 0), "auc_risco": pct(o["fora_da_amostra"]["ganhou | só risco"]["auc"], 0),
+        "empresas_dobraram": o["dobraram"]["12 meses"]["empresas"], "dobrou_em_algum_momento": pct(o["dobraram"]["em algum momento dos 12 meses"]["ganhou"]),
+        "empresas_em_algum_momento": o["dobraram"]["em algum momento dos 12 meses"]["empresas"],
+        "versoes": len(rob), "versoes_incertas": sum(pct(r["min"]) <= 0 for r in rob.values()),
         "auc_tudo": pct(o["fora_da_amostra"]["ganhou | crescimento + risco"]["auc"], 0)}
     todas = {"nome": "Ação média (todas)", "regra": "todas as ações da amostra", "dobrou": pct(a["base_ganhou"]), "caiu50": pct(a["base_perdeu"]),
              "retorno_medio": pct(a["base_ret"]), "excesso": 0.0, "observacoes": a["empresa_mes"], "empresas": a["empresas"]}
@@ -119,8 +151,19 @@ def montar(o: dict) -> dict[str, tuple[list[dict], list]]:
     carteiras = [{"mes": "2019-06", "criterio": 1.0, "media": 1.0, "sp500": 1.0}] + [
         {"mes": f"{d:%Y-%m}", "criterio": round(v[T.GRUPOS[0]], 2), "media": round(v["ação média"], 2), "sp500": round(v["S&P 500"], 2)} for d, v in q.iterrows()]
     ex = pd.read_csv(RESULTADOS / "exemplos.csv").groupby("tipo", sort=False).head(6)
-    exemplos = [{"id": f"{r.ticker}-{r.data[:7]}", "tipo": r.tipo, "ticker": r.ticker, "empresa": nome_curto(r.nome_sec), "mes": r.data[:7], "receita": pct(r.cresc_receita_q, 0),
+    exemplos = [{"id": f"{r.ticker}-{r.data[:7]}", "tipo": r.tipo, "ticker": r.ticker, "empresa": nome_curto(r.name), "mes": r.data[:7], "receita": pct(r.cresc_receita_q, 0),
                  "lucro": LUCRO_CURTO[r.situacao_lucro_q], "retorno": pct(r.ret, 0)} for r in ex.itertuples()]
+    prazos = [{"id": PRAZOS[k], "empresas": v["empresas"], "dobrou": pct(v["ganhou"]), "caiu50": pct(v["perdeu"]), "no_criterio": v["no_criterio"],
+               "em_2020": v["por_ano"]["2020"], "ainda_o_dobro_em_12m": pct(v["ainda_o_dobro_em_12m"], 0)} for k, v in o["dobraram"].items() if k in PRAZOS]
+    li = pd.read_csv(RESULTADOS / "dobraram.csv")
+    lista = [{"id": f"{PRAZOS[r.prazo]}-{r.ticker}-{r.data[:7]}", "prazo": PRAZOS[r.prazo], "ticker": r.ticker, "ticker_depois": None if pd.isna(r.ticker_depois) else r.ticker_depois,
+              "empresa": nome_curto(r.name), "mes": r.data[:7], "receita": pct(r.cresc_receita_q, 0), "lucro": pct(r.cresc_lucro_q, 0) if r.situacao_lucro_q in T.ORDEM_LUCRO[4:] else None,
+              "lucro_situacao": LUCRO_CURTO[r.situacao_lucro_q], "faixa_receita": RECEITAS[r.faixa_receita], "faixa_lucro": LUCROS[r.situacao_lucro_q],
+              "criterio": r.passou_no_criterio, "alta": pct(r.alta, 0), "pregoes": int(r.pregoes_ate_dobrar)} for r in li.itertuples()]
+    cr = pd.read_csv(RESULTADOS / "dobraram_por_faixa.csv")
+    fr, fl = {"todas": "todas"} | RECEITAS, {"todas": "todas", T.PREJUIZO: "No prejuízo"} | LUCROS
+    cruzadas = [{"id": f"{PRAZOS[r.prazo]}|{fr[r.faixa_receita]}|{fl[r.faixa_lucro]}", "prazo": PRAZOS[r.prazo], "receita": fr[r.faixa_receita], "lucro": fl[r.faixa_lucro],
+                 "empresas": r.empresas_que_dobraram, "compras": r.compras, "dobrou": pct(r.ganhou), "caiu50": pct(r.perdeu)} for r in cr.itertuples()]
     carteira_n = [{"acoes": str(r["acoes_na_carteira"]), "criterio": pct(r["criterio_bate_a_media"], 0), "sorteio": pct(r["sorteio_geral_bate_a_media"], 0)} for r in o["sorteio_de_carteiras"]]
     t = T
     return {
@@ -128,7 +171,8 @@ def montar(o: dict) -> dict[str, tuple[list[dict], list]]:
         "grupos": (grupos, [t.lucro_cresceu, t.preparar, t.tabela, t.ic95]), "faixas": (faixas, [t.preparar, t.tabela, t.ic95]),
         "testador": (testador, [t.lucro_cresceu, t.newey_west, t.ic95, t.grade_do_testador]), "anos": (anos, [t.medir, t.por_mes, t.indice_sp500]),
         "robustez": (robustez, [t.cenarios, t.rodar_cenario]), "carteiras": (carteiras, [t.carteiras_mes_a_mes, t.indice_sp500]),
-        "exemplos": (exemplos, [t.exemplos]), "carteira_n": (carteira_n, [t.sorteio_de_carteiras]), "funil": (o["funil"], [t.filtrar, t.funil])}
+        "exemplos": (exemplos, [t.exemplos]), "prazos": (prazos, [t.resumo_dos_prazos]), "dobraram": (lista, [t.dobraram]), "cruzadas": (cruzadas, [t.cruzar_faixas]),
+        "carteira_n": (carteira_n, [t.sorteio_de_carteiras]), "funil": (o["funil"], [t.filtrar, t.funil])}
 
 
 if __name__ == "__main__":

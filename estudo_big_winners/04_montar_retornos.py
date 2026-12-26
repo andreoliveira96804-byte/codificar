@@ -8,10 +8,16 @@ O que pode criar um "big winner" falso, e como este passo evita
   Só vale o evento que aparece TAMBÉM no preço bruto.
 * Dividendo especial enorme: sem somá-lo, pareceria uma quebra.
 * Falência ou compra: a série termina, mas a ação continua na amostra.
+* Recuperação judicial que cancela as ações antigas: o ticker segue, mas com ações de
+  outros donos. Sem separar as duas, a troca pareceria uma alta de até 4.000%.
+* Cisão: quem tinha a ação recebeu também ações da empresa separada. Sem somá-las, o
+  retorno sai menor do que foi. A tabela do provedor só ajusta parte dos casos; os
+  outros estão em `eventos_conferidos.csv`.
 """
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -20,6 +26,7 @@ from comum import DADOS
 
 BOLSAS = ["XNYS", "XNAS", "XASE", "ARCX", "BATS", "IEXG"]
 INICIO_MASSIVE = pd.Timestamp("2021-12-27")
+CONFERIDOS = Path(__file__).with_name("eventos_conferidos.csv")
 
 
 # ---------------------------------------------------------------- identificação das ações
@@ -241,6 +248,60 @@ def separar_sobrepostos(c: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     return c, novos
 
 
+# ---------------------------------------------------------------- eventos conferidos um a um
+def carregar_conferidos() -> pd.DataFrame:
+    """Eventos que as tabelas do provedor não trazem (ou trazem sem ajuste). Três tipos:
+
+    encerrada  a ação antiga acabou nesta data e o ticker seguiu com outra ação
+    continua   a ação antiga continua no ticker `destino`, porque a empresa virou outra companhia
+               ou porque o ticker antigo ficou com a parte separada
+    entrega    para cada ação, o dono recebeu `quantidade` ações de `destino` (ou dólares, se USD)
+               `preco`: só quando a ação entregue está fora da base
+               `grupamento`: ações depois / ações antes, quando o número de ações mudou junto; 1 anula um
+               desdobramento que a base registrou por engano
+    """
+    return pd.read_csv(CONFERIDOS, parse_dates=["data"])
+
+
+def corrigir_identidade(c: pd.DataFrame, ev: pd.DataFrame) -> tuple[pd.DataFrame, list[tuple]]:
+    """Refaz o número permanente das ações `encerrada` e `continua`.
+    Devolve também (ticker, data, pid até a véspera, pid desde a data), para valer no dia exato."""
+    c, cortes, livre = c.copy(), [], c["pid"].max() + 1
+    for e in ev[ev["tipo"].isin(["encerrada", "continua"])].itertuples():
+        depois = c["data"] >= e.data
+        velha = c.loc[(c["ticker"] == e.ticker) & ~depois].sort_values("data")["pid"]
+        if velha.empty:
+            continue
+        velha, segue = velha.iloc[-1], np.zeros(len(c), bool)
+        if e.tipo == "continua":
+            alvo = c.loc[(c["ticker"] == e.destino) & depois].sort_values("data")["pid"]
+            if alvo.empty:
+                continue
+            segue = ((c["pid"] == alvo.iloc[0]) & depois).to_numpy()
+        outra = ((c["pid"] == velha) & depois).to_numpy() & ~segue
+        herdeira = c.loc[(c["ticker"] == e.ticker) & depois].sort_values("data")["pid"]
+        ja_separada = not outra.any() and len(herdeira) > 0  # o cadastro já trazia as duas ações com números diferentes
+        c.loc[outra, "pid"] = livre
+        c.loc[segue, "pid"] = velha
+        cortes.append((e.ticker, e.data, velha, velha if e.destino == e.ticker else herdeira.iloc[0] if ja_separada else livre))
+        if e.tipo == "continua" and e.destino != e.ticker:
+            usava = c.loc[(c["ticker"] == e.destino) & ~depois].sort_values("data")["pid"]  # outra empresa pode ter usado o ticker antes
+            cortes.append((e.destino, e.data, usava.iloc[-1] if len(usava) else None, velha))
+        livre += 1
+    return c, cortes
+
+
+def aplicar_cortes(p: pd.DataFrame, cortes: list[tuple], m: Mapa) -> pd.DataFrame:
+    """O cadastro é mensal; aqui a troca de identidade passa a valer no dia certo."""
+    pid, tk, data = p["pid"].to_numpy().copy(), p["tk"].to_numpy(), p["data"].to_numpy()
+    for ticker, dia, antes, desde in cortes:
+        perto = (tk == m.tickers.get_loc(ticker)) & (np.abs(data - np.datetime64(dia)) <= np.timedelta64(45, "D"))
+        if antes is not None:
+            pid[perto & (data < np.datetime64(dia))] = antes
+        pid[perto & (data >= np.datetime64(dia))] = desde
+    return p.assign(pid=pid)
+
+
 def montar_diario(c: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     m = Mapa(c)
     precos = carregar_precos(m)
@@ -249,9 +310,13 @@ def montar_diario(c: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     s = s[(s["fator"] > 0) & (s["fator"] != 1) & (s["data"] <= precos["data"].max())]
     c, diag = emendar(c, precos, s, m)
     c, diag["codigos_sobrepostos_separados"] = separar_sobrepostos(c)
+    ev = carregar_conferidos()
+    c, cortes = corrigir_identidade(c, ev)
+    diag["identidades_corrigidas"] = int(ev["tipo"].isin(["encerrada", "continua"]).sum())
     c.to_parquet(DADOS / "cadastro_encadeado.parquet", index=False)
     m = Mapa(c)
     p = resolver_conflitos(m.rotular(precos)).drop(columns=["conflito", "pid_depois"])
+    p = aplicar_cortes(p, cortes, m)
     p = p.sort_values(["pid", "data", "volume"]).drop_duplicates(["pid", "data"], keep="last").reset_index(drop=True)
     calendario = np.sort(p["data"].unique()).astype("datetime64[D]")
     p["dia"] = np.searchsorted(calendario, p["data"].to_numpy().astype("datetime64[D]"))
@@ -349,13 +414,50 @@ def montar_diario(c: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     np.add.at(div, unico["i"].to_numpy(), unico["v"].to_numpy())
     p["dividendo"] = div
 
+    # ---- ações ou dinheiro entregues ao dono em cisões e fusões (valor por ação que ele tinha)
+    entrega, conferida, sem_preco = np.zeros(len(p)), np.zeros(len(p), bool), []
+    dia_ev = p["data"].to_numpy().astype("datetime64[D]")
+    por_tk = pd.Series(np.arange(len(p))).groupby(tk).indices
+
+    def primeira(ticker: str, desde: pd.Timestamp) -> int:
+        """Linha do primeiro pregão do ticker a partir da data (até 12 dias corridos), ou -1."""
+        if ticker not in m.tickers:
+            return -1
+        i = por_tk.get(m.tickers.get_loc(ticker), np.array([], int))
+        ini = desde.to_datetime64().astype("datetime64[D]")
+        i = i[(dia_ev[i] >= ini) & (dia_ev[i] <= ini + np.timedelta64(12, "D"))]
+        return int(i[np.argmin(dia_ev[i])]) if len(i) else -1
+
+    for e in ev[ev["tipo"] == "entrega"].itertuples():
+        i = primeira(e.ticker, e.data)
+        if i < 0 or not mesmo[i]:
+            continue
+        conferida[i] = True
+        if e.grupamento > 0:
+            fator[i] = e.grupamento
+        if e.destino == "USD":
+            valor = e.quantidade
+        else:
+            j = primeira(e.destino, e.data)
+            preco = e.preco if e.preco > 0 else bruto[j] if j >= 0 else np.nan
+            valor = e.quantidade * preco
+        if not np.isfinite(valor):  # sem preço da ação entregue: supõe que o dia ficou no zero a zero
+            valor = max(bruto[i - 1] - (bruto[i] + div[i]) * fator[i], 0.0)
+            sem_preco.append(e.ticker)
+        entrega[i] += valor
+    p["split"] = fator
+    diag["entregas_de_acoes_ou_dinheiro_somadas"] = f"{int(conferida.sum())} dias; dia neutro por falta de preço: {', '.join(sem_preco) or 'nenhum'}"
+
     # ---- retorno diário: preço ajustado oficial quando o ticker é o mesmo; senão, bruto x split
     with np.errstate(divide="ignore", invalid="ignore"):
         manual = np.exp(lr) * fator
         oficial = aj / ant(aj)
-        usa_oficial = mesmo & np.isfinite(oficial) & np.r_[False, tk[1:] == tk[:-1]]
+        usa_oficial = mesmo & np.isfinite(oficial) & np.r_[False, tk[1:] == tk[:-1]] & ~conferida
+        # Os dois discordam quando um deles leva em conta um desdobramento que não houve, ou perde um que houve:
+        # a M-tron entregou bônus de subscrição e a base registrou "2 por 1". O engano cria um salto; fica o menor.
+        usa_oficial &= ~((np.abs(np.log(manual / oficial)) > 0.05) & (np.abs(np.log(manual)) < np.abs(np.log(oficial))))
         ratio = np.where(usa_oficial, oficial, manual)
-        rend = np.where(mesmo, div * fator / ant(bruto), 0.0)
+        rend = np.where(mesmo, (div * fator + entrega) / ant(bruto), 0.0)
         diverge = usa_oficial & (np.abs(np.log(manual / oficial)) > 0.05)
     diag["dias_em_que_calculo_proprio_diverge_do_ajustado_oficial"] = f"{int(diverge.sum())} de {int(usa_oficial.sum()):,}"
     p["ret_preco"] = np.where(mesmo, ratio, 1.0)
