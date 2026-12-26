@@ -1,0 +1,10 @@
+# Python 3.11 ou mais novo. Resultados idênticos nas duas pontas testadas:
+#   Python 3.11 com pandas 2.2.3, numpy 1.26.4, matplotlib 3.8.4 e yfinance 1.0
+#   Python 3.12 com pandas 3.1.2, numpy 2.5.5, matplotlib 3.11.2 e yfinance 1.9.0
+pandas>=2.2.3
+numpy>=1.26.4
+matplotlib>=3.8.4
+yfinance>=1.0
+requests>=2.31
+lxml>=5.0
+pytest>=8.0
