@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
@@ -12,6 +12,8 @@ from .config import Config
 from .indicadores import atr, barras_semanais, fim_das_semanas, media_movel
 
 MEDIAS_ENTRADA = (9, 21)
+VWAP = "VWAP"  # pullback até a VWAP ancorada no dia do gap, com barras diárias
+RECLAIM = "VWAP 2min"  # perda e retomada da VWAP em barras de 2 minutos (ver intradiario.py)
 
 
 @dataclass(frozen=True)
@@ -22,6 +24,7 @@ class Gatilho:
     i: int
     i_inicio: int  # primeiro pregão da semana T
     i_limite: int  # último pregão em que a entrada ainda vale
+    i_gap: int  # pregão da semana T com o maior gap de abertura; é a âncora da VWAP
     minima_ep: float
     forca: float  # alta na semana T; define a prioridade quando o caixa não dá para todos
 
@@ -30,13 +33,16 @@ class Gatilho:
 class Entrada:
     ticker: str
     gatilho: Gatilho
-    media: int  # 9 ou 21
+    media: int | str  # 9, 21, VWAP ou RECLAIM
     i_toque: int
     i: int  # pregão da compra
     preco: float  # antes do slippage
     na_abertura: bool
     stop: float
-    distancia: float  # distância entre a mínima do candle de toque e a média
+    distancia: float = 0.0  # distância entre a mínima do candle de toque e a média
+    # Só nas compras em barras de 2 minutos, que mostram o que a barra diária esconde:
+    hora: str = ""
+    resto_do_dia: tuple[float, float] | None = None  # máxima e mínima do pregão DEPOIS da compra
 
 
 @dataclass(frozen=True)
@@ -60,6 +66,7 @@ class Ativo:
     perdeu_magic: np.ndarray  # True no dia em que a semana fechou abaixo da SMA 10
     perdeu_tendencia: np.ndarray  # idem, SMA 30
     i_ultimo: int  # último pregão com preço
+    reclaims: dict[int, list[Entrada]] = field(default_factory=dict)  # por `i` do gatilho
 
 
 # ----------------------------------------------------------------------------- setup semanal
@@ -73,6 +80,7 @@ def setup_semanal(
     fechamento, volume = diario["Close"], diario["Volume"]
     diario = diario.assign(
         salto_dia=fechamento / fechamento.shift(1) - 1,
+        gap=diario["Open"] / fechamento.shift(1) - 1,
         volume_rel_dia=volume / volume.rolling(cfg.volume_janela).mean(),
     )
     s = barras_semanais(diario, calendario)
@@ -105,6 +113,8 @@ def setup_semanal(
         s["ok_ep"] = s.index.isin(semanas_de_balanco_forte(obter_balancos(), calendario, cfg))
     else:
         s["ok_ep"] = False
+    if cfg.ep_gap_min > 0:
+        s["ok_ep"] &= s["gap"] >= cfg.ep_gap_min
 
     s["gatilho"] = candidatas & s["ok_ep"]
     return s
@@ -151,12 +161,14 @@ def preparar_ativo(
     fechamento, volume = diario["Close"], diario["Volume"]
     minima = alinhar(diario["Low"])
     salto = alinhar(fechamento / fechamento.shift(1) - 1)
+    gap = alinhar(diario["Open"] / fechamento.shift(1) - 1)
 
     datas = [d for d in semanal.index[semanal["gatilho"]] if elegivel(d)]
     posicoes = [calendario.get_loc(d) for d in datas]
     gatilhos = []
     for data, i, proximo in zip(datas, posicoes, posicoes[1:] + [len(calendario) - 1]):
         i_inicio = calendario.searchsorted(data - pd.Timedelta(days=data.weekday()))
+        i_gap = i_inicio + int(np.nanargmax(gap[i_inicio : i + 1]))
         if cfg.minima_ep == "semanal":
             minima_ep = semanal.at[data, "Low"]
         else:
@@ -164,7 +176,7 @@ def preparar_ativo(
         # Um gatilho novo substitui o anterior, por isso a janela também termina nele.
         limite = min(i + cfg.janela_pregoes, proximo)
         forca = semanal.at[data, "alta"]
-        gatilhos.append(Gatilho(data, i, i_inicio, limite, minima_ep, forca))
+        gatilhos.append(Gatilho(data, i, i_inicio, limite, i_gap, minima_ep, forca))
 
     return Ativo(
         ticker=ticker,
@@ -188,23 +200,38 @@ def preparar_ativo(
 
 
 # ----------------------------------------------------------------------------- entrada diária
-def buscar_entrada(a: Ativo, g: Gatilho, n_media: int, cfg: Config, desde: int = 0) -> Entrada | None:
-    """Primeiro pullback válido na média `n_media` dentro da janela do gatilho.
+def vwap_ancorada(a: Ativo, i: int) -> np.ndarray:
+    """VWAP acumulada desde o pregão `i`, com barras diárias (NaN antes dele)."""
+    vwap = np.full(len(a.fechamento), np.nan)
+    preco = (a.maxima[i:] + a.minima[i:] + a.fechamento[i:]) / 3
+    vwap[i:] = np.nancumsum(preco * a.volume[i:]) / np.nancumsum(a.volume[i:])
+    return vwap
+
+
+def setup_perdido(a: Ativo, g: Gatilho, t: int) -> bool:
+    """No fechamento de t: o papel perdeu a mínima do EP ou fechou abaixo da SMA 30 semanal?"""
+    return bool(a.minima[t] < g.minima_ep or a.fechamento[t] <= a.tendencia[t])
+
+
+def stop_inicial(minima_pullback: float, atr_do_dia: float, cfg: Config) -> float:
+    if cfg.stop_tipo == "percentual":
+        return minima_pullback * (1 - cfg.stop_margem)
+    return minima_pullback - cfg.stop_atr_mult * atr_do_dia
+
+
+def buscar_entrada(a: Ativo, g: Gatilho, n_media: int | str, cfg: Config, desde: int = 0) -> Entrada | None:
+    """Primeiro pullback válido até a média (9, 21 ou VWAP) dentro da janela do gatilho.
 
     O recuo é contado a partir do topo mais recente desde a semana do EP. Cada máxima nova
     recomeça a contagem. Entradas antes do pregão `desde` são ignoradas (usado na reentrada).
     """
-    media = a.medias[n_media]
+    media = vwap_ancorada(a, g.i_gap) if n_media == VWAP else a.medias[n_media]
     topo = g.i_inicio + int(np.nanargmax(a.maxima[g.i_inicio : g.i + 1]))
     toque: int | None = None  # candle mais recente do recuo que encostou na média
     secou = False  # algum dia do recuo teve volume abaixo da média de 20 dias?
 
     def montar(i: int, preco: float, na_abertura: bool, i_sinal: int) -> Entrada | None:
-        minima_swing = np.nanmin(a.minima[topo + 1 : i_sinal + 1])
-        if cfg.stop_tipo == "percentual":
-            stop = minima_swing * (1 - cfg.stop_margem)
-        else:
-            stop = minima_swing - cfg.stop_atr_mult * a.atr[i_sinal]
+        stop = stop_inicial(np.nanmin(a.minima[topo + 1 : i_sinal + 1]), a.atr[i_sinal], cfg)
         if not preco > stop:  # abriu abaixo do stop, ou sem negócio no dia: não há compra
             return None
         distancia = abs(a.minima[toque] / media[toque] - 1)
@@ -221,8 +248,7 @@ def buscar_entrada(a: Ativo, g: Gatilho, n_media: int, cfg: Config, desde: int =
                     return montar(t, preco, bool(abriu_acima), t - 1)
                 toque = None  # rompeu sem o volume ter secado: espera outro toque
 
-        # Fechamento de t: o setup continua vivo?
-        if a.minima[t] < g.minima_ep or a.fechamento[t] <= a.tendencia[t]:
+        if setup_perdido(a, g, t):
             return None
         nova_maxima = a.maxima[t] > a.maxima[topo]
         if not nova_maxima:
@@ -244,13 +270,18 @@ def buscar_entrada(a: Ativo, g: Gatilho, n_media: int, cfg: Config, desde: int =
     return None
 
 
-def primeira_entrada(a: Ativo, g: Gatilho, medias: tuple[int, ...], cfg: Config, desde: int = 0) -> Entrada | None:
+def primeira_entrada(a: Ativo, g: Gatilho, medias: tuple, cfg: Config, desde: int = 0) -> Entrada | None:
     """Variante combinada: fica com o pullback que aciona a compra primeiro.
 
     No mesmo pregão vence o preço mais baixo (é atingido antes). Persistindo o empate, vale a
     média que ficou mais perto da mínima do candle de toque.
     """
-    candidatas = [buscar_entrada(a, g, n, cfg, desde) for n in medias]
+    candidatas = [
+        next((e for e in a.reclaims.get(g.i, []) if e.i >= desde), None)
+        if n == RECLAIM
+        else buscar_entrada(a, g, n, cfg, desde)
+        for n in medias
+    ]
     return min(
         (e for e in candidatas if e),
         key=lambda e: (e.i, e.preco, e.distancia),

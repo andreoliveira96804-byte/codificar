@@ -23,6 +23,10 @@ def dia(d: pd.Timestamp) -> str:
     return f"{d:%d/%m/%Y}"
 
 
+def nome_da_media(media: int | str, cfg: Config) -> str:
+    return media if isinstance(media, str) else f"{cfg.tipo_media} {media}"
+
+
 # ----------------------------------------------------------------------------- comparativo
 def texto_comparativo(tabela: pd.DataFrame) -> str:
     formatos = {
@@ -59,7 +63,9 @@ def texto_sanidade(ativo: Ativo, trades: pd.DataFrame, cfg: Config, inicio: str,
     linhas = []
     for g in ativo.gatilhos:
         if g.data in s.index:
-            linhas += [f"Gatilho semanal em {dia(g.data)}", *_conferir(s.loc[g.data], cfg), ""]
+            semana, dia_do_gap = s.loc[g.data], dia(ativo.calendario[g.i_gap])
+            gap = f"  Dia do gap      {dia_do_gap}, com gap de abertura de {pct(semana['gap'])}"
+            linhas += [f"Gatilho semanal em {dia(g.data)}", *_conferir(semana, cfg), gap, ""]
     if not linhas:
         linhas += ["Nenhum gatilho semanal no periodo.", ""]
 
@@ -84,8 +90,8 @@ def texto_sanidade(ativo: Ativo, trades: pd.DataFrame, cfg: Config, inicio: str,
             "Saida": trades["regra"],
             "Gatilho": trades["gatilho"].map(dia),
             "Pullback": trades["toque"].map(dia),
-            "Media": trades["media"].map(lambda n: f"{cfg.tipo_media} {n}"),
-            "Compra": trades["entrada"].map(dia),
+            "Media": trades["media"].map(lambda n: nome_da_media(n, cfg)),
+            "Compra": (trades["entrada"].map(dia) + " " + trades["hora"]).str.strip(),
             "Preco": trades["preco_entrada"].map(num),
             "Stop": trades["stop"].map(num),
             "Venda": trades["saida"].map(dia),

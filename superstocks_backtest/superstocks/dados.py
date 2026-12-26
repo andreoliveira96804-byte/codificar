@@ -27,6 +27,10 @@ RENOMEADOS = {
     "GPS": "GAP", "HFC": "DINO", "SATS": "ECHO", "WLTW": "WTW",
 }  # fmt: skip
 
+# Trocas que a Wikipedia trata como mudança de nome, mas em que o ticker novo tem, no Yahoo, o
+# passado de outra ação. SW era a Smurfit Kappa, irlandesa, até ela se fundir com a WestRock (WRK).
+MUDANCAS_FALTANTES = pd.DataFrame([("2024-07-08", "SW", "WRK")], columns=["data", "entrou", "saiu"])
+
 logging.getLogger("yfinance").setLevel(logging.CRITICAL)  # o resumo das falhas é nosso
 
 
@@ -98,7 +102,7 @@ def membros_sp500(cache: Path) -> dict[str, list[tuple[pd.Timestamp, pd.Timestam
     o bastante para entrar no índice. Aqui cada ação só é elegível enquanto era de fato membro.
     """
     atual = _tabela_wikipedia(URL_ATUAL, cache / "sp500_atual.csv")
-    mudancas = _tabela_wikipedia(URL_MUDANCAS, cache / "sp500_mudancas.csv")
+    mudancas = pd.concat([_tabela_wikipedia(URL_MUDANCAS, cache / "sp500_mudancas.csv"), MUDANCAS_FALTANTES])
     mudancas["data"] = pd.to_datetime(mudancas["data"])
 
     saida = {_ticker_yahoo(t): pd.Timestamp.max for t in atual["ticker"]}  # quem está dentro agora

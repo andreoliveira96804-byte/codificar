@@ -11,7 +11,7 @@ from superstocks.dados import cobertura_sp500, membros_sp500
 from superstocks.indicadores import barras_semanais
 from superstocks.metricas import metricas_capital, metricas_trades
 from superstocks.simulador import simular
-from superstocks.sinais import preparar_ativo, primeira_entrada, semanas_de_balanco_forte
+from superstocks.sinais import VWAP, preparar_ativo, primeira_entrada, semanas_de_balanco_forte
 
 FERIADOS = pd.to_datetime(["2020-04-10", "2021-04-02", "2022-04-15"])  # sextas-feiras santas
 CALENDARIO = pd.bdate_range("2019-01-01", "2023-12-29").difference(FERIADOS)
@@ -65,15 +65,16 @@ def test_barra_semanal_so_existe_depois_do_ultimo_pregao_da_semana():
 
 
 @pytest.mark.parametrize("gatilho", ["rompimento", "fechamento"])
+@pytest.mark.parametrize("medias", [(9, 21), (VWAP,)])
 @pytest.mark.parametrize("semente", range(4))
-def test_cortar_o_futuro_nao_muda_o_passado(semente, gatilho):
+def test_cortar_o_futuro_nao_muda_o_passado(semente, medias, gatilho):
     """O teste definitivo de look-ahead: sinais até a data X têm de ser iguais com e sem o futuro."""
     df, cfg = aleatorio(semente), Config(gatilho=gatilho)
     completo = preparar_ativo("X", df, CALENDARIO, cfg)
     assert len(completo.gatilhos) >= 3
 
     def ate(ativo, corte):
-        entradas = [primeira_entrada(ativo, g, (9, 21), cfg) for g in ativo.gatilhos if g.i <= corte]
+        entradas = [primeira_entrada(ativo, g, medias, cfg) for g in ativo.gatilhos if g.i <= corte]
         return [(e.i, e.media, round(e.preco, 8), round(e.stop, 8)) for e in entradas if e and e.i <= corte]
 
     n_entradas = 0
@@ -116,6 +117,12 @@ def test_fechamento_em_alta_compra_na_abertura_seguinte():
     depois = [*RECUO, (113, 117, 112, 116, 900), (115, 117, 114, 116, 900)]
     entrada, ativo, _ = entrada_de(depois, gatilho="fechamento")
     assert entrada.preco == 115 and entrada.i == ativo.gatilhos[0].i + 4
+
+
+@pytest.mark.parametrize(("minimo", "n_gatilhos"), [(0.0, 1), (0.119, 1), (0.121, 0)])
+def test_gap_minimo_de_abertura(minimo, n_gatilhos):
+    cfg = Config(ep_gap_min=minimo)  # no dia do EP o papel abre a 112, contra 100 na véspera
+    assert len(preparar_ativo("X", papel_com_gatilho(RECUO), CALENDARIO, cfg).gatilhos) == n_gatilhos
 
 
 def test_sem_volume_seco_nao_ha_entrada():
@@ -238,7 +245,7 @@ def test_patrimonio_fecha_com_a_soma_dos_trades():
 
 # ----------------------------------------------------------------------------- universo e métricas
 def test_membros_do_sp500_sao_os_de_cada_epoca(tmp_path):
-    (tmp_path / "sp500_atual.csv").write_text("ticker\nAAA\nBRK.B\nVOLTOU\n")
+    (tmp_path / "sp500_atual.csv").write_text("ticker\nAAA\nBRK.B\nVOLTOU\nSW\n")
     (tmp_path / "sp500_mudancas.csv").write_text(
         "data,entrou,saiu\n2023-05-01,VOLTOU,\n2022-01-10,BRK.B,SAIU\n2021-03-01,,VOLTOU\n"
     )
@@ -251,6 +258,9 @@ def test_membros_do_sp500_sao_os_de_cada_epoca(tmp_path):
     assert not dentro("BRK-B", "2022-01-07") and dentro("BRK-B", "2022-01-10")
     assert dentro("SAIU", "2022-01-07") and not dentro("SAIU", "2022-01-10")
     assert [dentro("VOLTOU", d) for d in ("2021-02-26", "2022-06-01", "2023-05-01")] == [True, False, True]
+    # A Smurfit Westrock (SW) só existe desde a fusão. Antes, quem estava no índice era a WestRock.
+    assert [dentro("SW", d) for d in ("2024-07-05", "2024-07-08")] == [False, True]
+    assert [dentro("WRK", d) for d in ("2024-07-05", "2024-07-08")] == [True, False]
 
 
 def test_cobertura_nao_conta_barra_solta_nem_ticker_reaproveitado():

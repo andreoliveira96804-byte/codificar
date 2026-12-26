@@ -5,24 +5,26 @@ Exemplos:
     python rodar_backtest.py --universo DELL,NVDA,PLTR        # lista própria
     python rodar_backtest.py --universo minha_lista.txt       # um ticker por linha
     python rodar_backtest.py --gatilho fechamento --tipo-media SMA --max-entradas 2
+    python rodar_backtest.py --vwap diario                    # inclui a VWAP ancorada no dia do gap
     python rodar_backtest.py --help                           # todos os parâmetros
 """
 
 from __future__ import annotations
 
 import argparse
-from dataclasses import fields
+from dataclasses import fields, replace
 from pathlib import Path
 
 import pandas as pd
 
 from superstocks.config import OPCOES, Config
 from superstocks.dados import baixar_balancos, baixar_precos, cobertura_sp500, membros_sp500
-from superstocks.graficos import grafico_curvas, grafico_sanidade
+from superstocks.graficos import grafico_curvas, grafico_reclaim, grafico_sanidade
+from superstocks.intradiario import barras_2min, com_reclaims
 from superstocks.metricas import metricas_capital, metricas_trades
 from superstocks.relatorio import dia, legenda_saidas, num, pct, texto_comparativo, texto_sanidade
 from superstocks.simulador import SAIDAS, simular
-from superstocks.sinais import preparar_ativo
+from superstocks.sinais import RECLAIM, VWAP, preparar_ativo
 
 PASTA = Path(__file__).parent
 SANIDADE = "DELL"  # sempre incluída no universo e auditada à parte
@@ -71,8 +73,11 @@ def main() -> None:
 
     # 1. Dados
     print("Carregando dados...")
-    universo = montar_universo(args.universo, cfg, args.cache)
     inicio_dados = str((pd.Timestamp(cfg.inicio) - AQUECIMENTO).date())
+    if cfg.vwap == "2min" and pd.Timestamp(cfg.inicio) < pd.Timestamp(cfg.inicio_2min):
+        cfg = replace(cfg, inicio=cfg.inicio_2min)
+        print(f"  inicio em {dia(pd.Timestamp(cfg.inicio))}, por causa das barras de 2 minutos (--inicio-2min)")
+    universo = montar_universo(args.universo, cfg, args.cache)
     precos = baixar_precos(sorted({*universo, "SPY"}), inicio_dados, cfg.fim, args.cache)
     calendario = precos["SPY"].index
     if args.universo == "sp500":
@@ -93,9 +98,16 @@ def main() -> None:
         )
         for t in universo if t in precos
     }  # fmt: skip
-
-    # 3. Simulação: 3 entradas x 3 saídas, na carteira toda e só na DELL
     variantes = {f"{cfg.tipo_media} 9": (9,), f"{cfg.tipo_media} 21": (21,), "Combinada": (9, 21)}
+    if cfg.vwap != "nao":
+        variantes[VWAP] = (VWAP,)
+    if cfg.vwap == "2min":
+        variantes[RECLAIM] = (RECLAIM,)
+        ativos, sem_barras = com_reclaims(ativos, cfg, args.cache)
+        if sem_barras:
+            print(f"  {sem_barras} gatilhos sem barras de 2 minutos ficaram fora do teste")
+
+    # 3. Simulação: cada entrada com as 3 saídas, na carteira toda e só na DELL
     linhas, curvas, trades, trades_sanidade = [], {}, [], []
     for variante, medias in variantes.items():
         curvas[variante] = {}
@@ -129,6 +141,11 @@ def main() -> None:
         grafico_sanidade(
             ativos[SANIDADE], sanidade, cfg, inicio_sanidade, SANIDADE_FIM, args.resultados / "dell_2025_2026.png"
         )
+        reclaims = sanidade[sanidade["media"] == RECLAIM] if len(sanidade) else sanidade
+        if len(reclaims):
+            gatilho = next(g for g in ativos[SANIDADE].gatilhos if g.data == reclaims["gatilho"].max())
+            barras = barras_2min(ativos[SANIDADE], gatilho, args.cache)
+            grafico_reclaim(ativos[SANIDADE], gatilho, barras, reclaims, args.resultados / "dell_vwap_2min.png")
 
     # 4. Relatório
     n_gatilhos = sum(g.data >= datas[0] for a in ativos.values() for g in a.gatilhos)
@@ -137,6 +154,10 @@ def main() -> None:
         f"EP modo {cfg.modo_ep}, compra por {cfg.gatilho}, medias {cfg.tipo_media}, stop {cfg.stop_tipo}, "
         f"ate {cfg.max_entradas} entrada(s) por gatilho"
     )
+    if cfg.vwap != "nao":
+        regras += ", VWAP ancorada no dia do gap"
+    if cfg.vwap == "2min":
+        regras += f" (stop do reclaim: {cfg.stop_reclaim})"
     print(f"""
 Universo: {args.universo} + {SANIDADE}, {dados}
 Periodo:  {dia(datas[1])} a {dia(datas[-1])} | Capital: US$ {num(cfg.capital, 0)}

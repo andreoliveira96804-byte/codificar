@@ -14,6 +14,8 @@ OPCOES = {
     "stop_tipo": ("percentual", "atr"),
     "modo_ep": ("A", "B"),
     "minima_ep": ("semanal", "diaria"),
+    "vwap": ("nao", "diario", "2min"),
+    "stop_reclaim": ("dia", "pullback"),
 }
 
 
@@ -43,6 +45,7 @@ class Config:
     ep_alta_semanal: float = 0.12
     ep_salto_diario: float = 0.10
     ep_fechamento_min: float = 0.50  # 0,5 = fechou na metade superior da barra semanal
+    ep_gap_min: float = 0.0  # ex.: 0.10 exige um gap de abertura de 10% em algum dia da semana; 0 = não exige
     eps_crescimento_min: float = 0.40  # só no modo B: lucro por ação contra um ano antes
     surpresa_min: float = 0.10  # só no modo B: quanto o resultado superou a estimativa
 
@@ -54,6 +57,16 @@ class Config:
     #                              fechamento = 1º fechamento em alta acima da média; compra na abertura
     minima_ep: str = "semanal"  # mínima que o pullback não pode perder: barra semanal ou dia do salto
     max_entradas: int = 1  # entradas por gatilho semanal; 2 permite uma reentrada após ser estopado
+
+    # ---------------- VWAP ancorada no dia do gap ------
+    # VWAP é o preço médio ponderado pelo volume; aqui, somado desde a abertura do dia do gap.
+    vwap: str = "nao"  # diario = testa também a compra no pullback até a VWAP, com barras diárias
+    #                    2min = inclui ainda a compra no reclaim (o preço perde a VWAP e volta a fechar
+    #                    acima dela) em barras de 2 minutos; precisa de uma chave da Massive
+    inicio_2min: str = "2022-01-03"  # com `vwap = 2min`, a simulação começa aqui: o plano da Massive usado
+    #                                  nos resultados publicados guarda 5 anos de barras de 2 minutos
+    stop_reclaim: str = "dia"  # dia = 1 centavo abaixo da mínima do dia até a compra
+    #                            pullback = mesmo stop das outras entradas (ver stop_tipo)
 
     # ---------------- Stop e tamanho da posição --------
     stop_tipo: str = "percentual"  # percentual = 0,5% abaixo da mínima do pullback | atr = 0,5 x ATR

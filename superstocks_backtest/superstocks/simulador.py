@@ -102,6 +102,7 @@ class Carteira:
                 "toque": datas[e.i_toque],
                 "media": e.media,
                 "entrada": datas[e.i],
+                "hora": e.hora,
                 "preco_entrada": pos.preco,
                 "stop": e.stop,
                 "qtd": pos.qtd_inicial,
@@ -124,13 +125,13 @@ def minima_antes_da_compra(pos: Posicao, i: int) -> bool:
     primeiro o extremo mais próximo da abertura. E, se fechou abaixo do stop, foi estopado com
     certeza. Conferido com barras de 1 minuto em 30 casos reais (2022-2026): acertou 29.
     """
-    a = pos.ativo
-    if pos.entrada.na_abertura or a.fechamento[i] <= pos.entrada.stop:
+    a, e = pos.ativo, pos.entrada
+    if e.na_abertura or e.resto_do_dia or a.fechamento[i] <= e.stop:
         return False
     return a.maxima[i] - a.abertura[i] >= a.abertura[i] - a.minima[i]
 
 
-def simular(ativos: dict[str, Ativo], medias: tuple[int, ...], saida: str, cfg: Config) -> Resultado:
+def simular(ativos: dict[str, Ativo], medias: tuple, saida: str, cfg: Config) -> Resultado:
     """Roda uma combinação de variante de entrada (`medias`) e regra de saída ("A", "B" ou "C")."""
     calendario = next(iter(ativos.values())).calendario
     n = len(calendario)
@@ -167,9 +168,10 @@ def simular(ativos: dict[str, Ativo], medias: tuple[int, ...], saida: str, cfg: 
             if pos.motivo_saida:
                 encerrar(pos, i, abertura, pos.motivo_saida)
 
-        # 2. Entradas. Se faltar caixa, a prioridade é de quem teve o EP mais forte.
+        # 2. Entradas. Se faltar caixa, a prioridade é de quem teve o EP mais forte. Quando o
+        #    horário da compra é conhecido, vale antes a ordem de chegada.
         ordens = agenda.pop(i, [])
-        ordens.sort(key=lambda o: (not o[1].na_abertura, -o[1].gatilho.forca, o[1].ticker))
+        ordens.sort(key=lambda o: (not o[1].na_abertura, o[1].hora, -o[1].gatilho.forca, o[1].ticker))
         for ativo, entrada, tentativa in ordens:
             if ativo.ticker not in carteira.abertas:
                 carteira.comprar(ativo, entrada, tentativa, patrimonio)
@@ -178,13 +180,16 @@ def simular(ativos: dict[str, Ativo], medias: tuple[int, ...], saida: str, cfg: 
         for pos in list(carteira.abertas.values()):
             a, stop = pos.ativo, pos.entrada.stop
             comprada_hoje = pos.entrada.i == i
-            if a.minima[i] <= stop and not (comprada_hoje and minima_antes_da_compra(pos, i)):
+            maxima, minima = a.maxima[i], a.minima[i]
+            if comprada_hoje and pos.entrada.resto_do_dia:
+                maxima, minima = pos.entrada.resto_do_dia
+            if minima <= stop and not (comprada_hoje and minima_antes_da_compra(pos, i)):
                 abriu_abaixo = not comprada_hoje and a.abertura[i] < stop
                 encerrar(pos, i, a.abertura[i] if abriu_abaixo else stop, "stop inicial")
             elif cfg.parcial and saida == "A" and np.isnan(pos.preco_parcial):
                 alvo = pos.preco + cfg.parcial_r * (pos.preco - stop)
                 qtd = int(pos.qtd * cfg.parcial_fracao)
-                if qtd and a.maxima[i] >= alvo:  # ordem limitada: sem slippage
+                if qtd and maxima >= alvo:  # ordem limitada: sem slippage
                     pos.preco_parcial = alvo if comprada_hoje else max(alvo, a.abertura[i])
                     carteira.vender(pos, qtd, pos.preco_parcial)
 

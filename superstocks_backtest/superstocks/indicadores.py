@@ -46,7 +46,7 @@ def barras_semanais(diario: pd.DataFrame, calendario: pd.DatetimeIndex) -> pd.Da
         "Open": ("Open", "first"), "High": ("High", "max"), "Low": ("Low", "min"),
         "Close": ("Close", "last"), "Volume": ("Volume", "sum"),
     }  # fmt: skip
-    resumo |= {c: (c, "max") for c in ("salto_dia", "volume_rel_dia") if c in diario}
+    resumo |= {c: (c, "max") for c in ("salto_dia", "gap", "volume_rel_dia") if c in diario}
     semanal = diario.groupby(diario.index.to_period("W-FRI")).agg(**resumo)
     semanal["fim"] = fim_das_semanas(calendario).reindex(semanal.index)
     return semanal[semanal["fim"] <= diario.index[-1]].set_index("fim")
