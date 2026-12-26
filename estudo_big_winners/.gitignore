@@ -1,0 +1,4 @@
+# dados brutos e intermediários (vários GB): os scripts 01 a 05 recriam tudo
+dados/
+__pycache__/
+.pytest_cache/
