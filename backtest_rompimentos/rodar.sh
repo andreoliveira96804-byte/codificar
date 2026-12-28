@@ -4,6 +4,7 @@
 #   ./rodar.sh testes     exemplos determinísticos e testes do simulador
 #   ./rodar.sh analise    carteiras, inferência, eventos, custos, secundários, auditoria, gráficos e relatório (~3 min)
 #   ./rodar.sh tudo       as três etapas, nessa ordem
+#   ./rodar.sh ect        estudo das notas de teleconferência (precisa das etapas acima e de dados/ect/notas_ect.xlsx; ~6 min)
 set -euo pipefail
 cd "$(dirname "$0")"
 export PYTHONPATH=src
@@ -27,7 +28,8 @@ testes() {
   python -m pytest -q tests/test_carteira.py & a=$!
   python -m pytest -q tests/test_eventos.py & b=$!
   python -m pytest -q tests/test_protocolo.py & c=$!
-  juntos $a $b $c
+  python -m pytest -q tests/test_ect.py tests/test_ect_depois.py & d=$!
+  juntos $a $b $c $d
 }
 
 analise() {
@@ -44,10 +46,23 @@ analise() {
   m relatorio
 }
 
+ect() {
+  [ -s dados/ect/notas_ect.xlsx ] || { echo "Falta a planilha com as notas em dados/ect/notas_ect.xlsx"; return 1; }
+  m ect baixar
+  m ect_analise & a=$!; m ect_depois analise & b=$!    # o dia do gap; os 60 pregões seguintes
+  juntos $a $b
+  m ect_auditoria planilha refazer & a=$!; m ect_auditoria embaralhar & b=$!; m ect_auditoria baixar horario periodos & c=$!
+  juntos $a $b $c
+  m ect_depois embaralhar & a=$!; m ect_depois refazer & b=$!
+  juntos $a $b
+  m ect_carteiras
+}
+
 case "${1:-}" in
   dados) dados ;;
   testes) testes ;;
   analise) analise ;;
   tudo) dados; testes; analise ;;
-  *) sed -n '2,6p' "$0"; exit 2 ;;
+  ect) ect ;;
+  *) sed -n '2,7p' "$0"; exit 2 ;;
 esac

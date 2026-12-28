@@ -2,6 +2,9 @@
 
 A janela de cada evento vai de G+1 a G+60, ou até a véspera do próximo evento da mesma ação. Nada do que acontece no
 próprio dia do gap (G) conta como rompimento aqui; o dia do gap é assunto de ``ect_analise``.
+
+O plano não previu nota liberada depois do fechamento de G+1. Nesses poucos eventos a janela começa no primeiro
+fechamento em que a nota já podia ser usada; sem isso o rompimento anterior a ela usaria informação do futuro.
 """
 from __future__ import annotations
 
@@ -53,6 +56,8 @@ def dias(es: Estudo, n: int) -> pd.DataFrame:
     i, idade = np.repeat(np.arange(len(x)), tam), np.concatenate([np.arange(1, k + 1) for k in tam])
     g, j = ge[i], je[i]
     t = g + idade
+    ja = t >= x.e1.to_numpy()[i] - 1                                # a nota já podia ser usada naquele fechamento
+    i, idade, g, j, t = (z[ja] for z in (i, idade, g, j, t))
     c = ect.classificar(p, es.ind, es.cfg, t, j)
     d = pd.DataFrame(dict(i=i, g=g, j=j, t=t, idade=idade, faixa=x.faixa.to_numpy()[i], nota=x.nota.to_numpy()[i], **{r: c[r].to_numpy() for r in "ABCDF"}))
     k0 = x.A.to_numpy() == 1
@@ -194,7 +199,7 @@ class Depois(Analise):
             k = a[a[f].notna()]
             lin.append(self.contraste(k, k[f] == 1, "exc_10", t="t", teste=f, pergunta="entre os rompimentos da janela: aprovados − reprovados pelo filtro"))
         ret = seguir_reteste(self.es, a.t.to_numpy(), a.j.to_numpy())
-        e = eventos.e_contra_a(self.es.m, ret, self.es.bl, eventos.Blocos(self.es.bl, self.es.cfg), self.es.cfg, self.c)[2]
+        e = self.reteste = eventos.e_contra_a(self.es.m, ret, self.es.bl, eventos.Blocos(self.es.bl, self.es.cfg), self.es.cfg, self.c)[2]
         t, y = e.t.to_numpy(), e.dif.to_numpy()
         i, cedo = self.s.media(t, y), self.es.p.datas[t] < "2025"
         lin.append(dict(teste="E", pergunta="esperar o reteste − comprar logo, mesma saída", n_1=int(e.comprou.sum()), n_0=len(e), media_1=e.ret_e.mean(), media_0=e.ret_a.mean(), diferenca=i["valor"], ic_inf=i["ic_inf"], ic_sup=i["ic_sup"],
@@ -208,13 +213,14 @@ class Depois(Analise):
 
     # -------------------------------------------------------------- 4. descrição por regra, período e idade
     def por_regra(self) -> None:
-        p, x, lin, cor = self.p, self.x, [], []
+        p, x, lin, cor, dif = self.p, self.x, [], [], []
         for r in REGRAS:
             z = p[p.regra == r]
             for per, k in self.periodos(z.data):
                 for f in (*FAIXAS, "todas"):
                     y = z[k & ((z.faixa == f) | (f == "todas"))]
-                    lin += [dict(**self.media(y, f"exc_{h}", "t", regra=r, periodo=per, faixa=f, h=h), retorno=y[f"ret_{h}"].mean(), bateu_spy=(y[f"exc_{h}"].dropna() > 0).mean()) for h in HS]
+                    lin += [dict(**self.media(y, f"exc_{h}", "t", h, regra=r, periodo=per, faixa=f, prazo=h), retorno=y[f"ret_{h}"].mean(), bateu_spy=(y[f"exc_{h}"].dropna() > 0).mean()) for h in HS]
+                dif += [self.alta_baixa(z[k], f"exc_{h}", "t", h=h, regra=r, periodo=per, prazo=h) for h in HS]
                 c = z[k & z[f"exc_{self.h}"].notna()]
                 v = self.s.correlacao(c.t.to_numpy(), c.nota.to_numpy(), c[f"exc_{self.h}"].to_numpy(), c.q.to_numpy()) if len(c) >= 50 else dict(valor=np.nan, ic_inf=np.nan, ic_sup=np.nan, p=np.nan)
                 cor.append(dict(regra=r, medida="resultado do primeiro sinal", periodo=per, casos=len(c), correlacao=v["valor"], **{a: v[a] for a in IC}))
@@ -225,6 +231,7 @@ class Depois(Analise):
                 v = self.s.correlacao(c.g.to_numpy(), c.nota.to_numpy(), y, c.q.to_numpy()) if min(y.sum(), (1 - y).sum()) >= 50 else dict(valor=np.nan, ic_inf=np.nan, ic_sup=np.nan, p=np.nan)
                 cor.append(dict(regra=r, medida="ter o sinal em até 60 pregões", periodo=per, casos=int(y.sum()), correlacao=v["valor"], **{a: v[a] for a in IC}))
         csv(pd.DataFrame(lin), "depois_regras_por_nota")
+        csv(pd.DataFrame(dif), "depois_regras_alta_baixa")
         csv(pd.DataFrame(cor), "depois_correlacao")
 
     def romper_ou_nao(self) -> None:
@@ -252,7 +259,7 @@ class Depois(Analise):
         x, acum, lin = self.x, np.r_[0, np.cumsum(np.log1p(self.es.m.rf))], []
         juros = lambda a, b: np.exp(acum[b] - acum[a]) - 1           # caixa da abertura de a até a abertura de b
         q = self.p[self.p.regra == "A"].set_index("i")
-        v = eventos.avaliar(self.es.m, q[["j", "t"]], self.es.bl, list(range(1, 60)), self.c)
+        v = eventos.avaliar(self.es.m, q[["j", "t"]], self.es.bl, list(range(1, 61)), self.c)
         for H in (20, 60):
             w = x[x[f"f_exc_{H}"].notna() & x.ate_A.notna()]
             e1, sai = w.e1.to_numpy(), w.e1.to_numpy() + H
@@ -275,6 +282,31 @@ class Depois(Analise):
                     lin.append(dict(saida=H, periodo=per, faixa=f, eventos=len(u), parcela_que_comprou=u.comprou.mean(), comprar_logo=m["logo"]["valor"], esperar=m["esperar"]["valor"], diferenca=m["diferenca"]["valor"], **{c: m["diferenca"][c] for c in IC}))
         csv(pd.DataFrame(lin), "depois_esperar")
 
+    def tipo_por_faixa(self) -> None:
+        """Feito depois de ver os resultados do plano: o tipo de rompimento pesa quando a nota já é conhecida?"""
+        a, r, lin = self.d[self.d.A == 1], self.em_risco(), []
+        e = self.reteste.merge(a[["j", "t", "faixa"]], on=["j", "t"], how="left", validate="1:1")
+        for f in (*FAIXAS, "todas"):
+            for k in "BCDF":
+                z = a[a[k].notna() & ((a.faixa == f) | (f == "todas"))]
+                lin.append(self.dif(z, z[k] == 1, "exc_10", "t", comparacao="aprovado − reprovado", tipo=k, faixa=f))
+            z = e[(e.faixa == f) | (f == "todas")]
+            m = self.media(z, "dif", "t")
+            lin.append(dict(comparacao="esperar o reteste − comprar logo", tipo="E", faixa=f, casos_1=int(z.comprou.sum()), casos_0=len(z), diferenca=m["valor"], **{k: m[k] for k in IC}))
+            for k in "BC":                                          # só rompimentos do tipo, contra quem ainda não rompeu
+                z = r[((r.A == 0) | (r[k] == 1)) & ((r.faixa == f) | (f == "todas"))]
+                lin.append(self.dif(z, z.A == 1, "exc_10", "t", q="cel", comparacao="rompeu com o filtro − ainda não rompeu", tipo=k, faixa=f))
+        csv(pd.DataFrame(lin), "depois_tipo_por_faixa")
+
+    def sem_outro_evento(self) -> None:
+        """Feito depois: o retorno de um prazo segue até o fim dele mesmo que a mesma ação tenha outro evento no caminho. Aqui ficam só os
+        eventos sem outro dentro do prazo. Essa escolha olha o futuro: serve para ver se a diferença depende desses casos, não para estimar retorno."""
+        lin = []
+        for h in (20, 40, 60):
+            z = self.x[self.x[f"f_exc_{h}"].notna()]
+            lin += [self.alta_baixa(y, f"f_exc_{h}", "g", h=h, ate=h, recorte=nome, eventos=len(y)) for nome, y in (("todos", z), ("sem outro evento no prazo", z[z.janela >= h]))]
+        csv(pd.DataFrame(lin), "depois_sem_outro_evento")
+
     # -------------------------------------------------------------- 5. checagens
     def checagens_depois(self) -> None:
         pri, r = self.p[self.p.regra == "A"], self.em_risco()
@@ -288,14 +320,31 @@ class Depois(Analise):
             lin += [self.alta_baixa(pri[k1], f"exc_{self.h}", "t", recorte=nome, teste="D1"), self.dif(r[k2], r.A[k2] == 1, "exc_10", "t", q="cel", recorte=nome, teste="D2"), self.alta_baixa(w[k3], "y", "g", recorte=nome, teste="D3")]
         lin += [self.alta_baixa(pri, f"exc_{h}", "t", recorte=f"prazo de {h} pregões", teste="D1") for h in (5, 20)]
         csv(pd.DataFrame(lin), "depois_checagens")
-        lin, base = [], pri.assign(liq=np.log10(pri.adv20), lidade=np.log(pri.idade), y=pri[f"exc_{self.h}"])
-        for nome, cols in (("só a nota", ["nota"]), ("com controles", ["nota", "gap", "liq", "atr_pct", "ret20_antes", "lidade", "desde_o_gap"])):
+        base = pri.assign(liq=np.log10(pri.adv20), lidade=np.log(pri.idade), y=pri[f"exc_{self.h}"])
+        csv(self.regredir(base, "t", (("só a nota", ["nota"]), ("com controles", ["nota", "gap", "liq", "atr_pct", "ret20_antes", "lidade", "desde_o_gap"]))), "depois_regressao")
+
+    def regredir(self, base: pd.DataFrame, t: str, modelos: tuple) -> pd.DataFrame:
+        """Regressões de ``y`` com efeito de trimestre: a nota em degraus de 0,5 e os controles em desvios-padrão."""
+        lin = []
+        for nome, cols in modelos:
             k = base.dropna(subset=["y", *cols])
             X = k[cols].to_numpy(float)
             esc = np.array([.5 if c == "nota" else X[:, a].std() for a, c in enumerate(cols)])
-            R = self.s.regressao(k.t.to_numpy(), aparar(k.y.to_numpy()), (X - X.mean(0)) / esc, pd.factorize(k.q, sort=True)[0])
+            R = self.s.regressao(k[t].to_numpy(), aparar(k.y.to_numpy()), (X - X.mean(0)) / esc, pd.factorize(k.q, sort=True)[0])
             lin += [dict(modelo=nome, variavel=c, unidade="+0,5 de nota" if c == "nota" else "+1 desvio-padrão", casos=len(k), **v) for c, v in zip(cols, R)]
-        csv(pd.DataFrame(lin), "depois_regressao")
+        return pd.DataFrame(lin)
+
+    def com_controles(self) -> None:
+        """Feito depois: a nota separa ações parecidas nos 20 pregões seguintes? Além dos controles do plano entra, em cinco grupos, quanto
+        faltava subir no fechamento do dia do gap para passar a maior máxima dos 20 pregões terminados nele."""
+        p, w = self.es.p, self.x[(self.x.janela >= 20) & self.x.ate_A.notna()]
+        g, j, Ca, Ha = w.g.to_numpy(), w.j.to_numpy(), p.C * p.M, p.H * p.M
+        falta = np.array([Ha[a - 19:a + 1, b].max() for a, b in zip(g, j)]) / Ca[g, j] - 1
+        grupo = pd.get_dummies(pd.qcut(falta, 5, labels=False), prefix="falta", dtype=float).iloc[:, 1:].set_index(w.index)
+        w, cols = pd.concat([w.assign(liq=np.log10(w.adv20)), grupo], axis=1), ["nota", "gap", "liq", "atr_pct", "ret20_antes"]
+        modelos = (("só a nota", ["nota"]), ("com controles", cols), ("com controles e o que faltava para romper", [*cols, *grupo]))
+        medidas = {"rompeu em até 20 pregões": (w.ate_A <= 20).astype(float), "acima do SPY em 20 pregões": w.f_exc_20}
+        csv(pd.concat([self.regredir(w.assign(y=y), "g", modelos).assign(medida=m) for m, y in medidas.items()]), "depois_com_controles")
 
 
 def analise() -> None:
@@ -309,7 +358,10 @@ def analise() -> None:
     a.por_regra()
     a.romper_ou_nao()
     a.espera()
+    a.tipo_por_faixa()
+    a.sem_outro_evento()
     a.checagens_depois()
+    a.com_controles()
 
 
 # ------------------------------------------------------------------ conferências

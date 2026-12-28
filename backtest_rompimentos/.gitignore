@@ -2,6 +2,9 @@
 dados/
 # Arquivos volumosos com preços do fornecedor linha a linha
 resultados/volumosos/
+# Estudo das notas de teleconferência: as notas são do usuário, então resultados e relatório ficam só no disco
+resultados/ect/
+relatorio/ect/
 __pycache__/
 *.pyc
 .pytest_cache/

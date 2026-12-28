@@ -37,7 +37,7 @@ class Sorteios:
     def __init__(self, bl: Bloco, bloco: int, reps: int, semente: int, ic: float = .95):
         self.ini, self.n = bl.ini, bl.fim - bl.ini + 1
         idx = av.indices_blocos(self.n, bloco, reps, semente) + np.arange(reps)[:, None] * self.n
-        self.W = np.bincount(idx.ravel(), minlength=reps * self.n).reshape(reps, self.n).astype(np.float32)
+        self.W = np.bincount(idx.ravel(), minlength=reps * self.n).reshape(reps, self.n).astype(float)
         self.q = [(1 - ic) / 2, 1 - (1 - ic) / 2]
 
     def _resumo(self, hat: float, b: np.ndarray) -> dict:
@@ -57,6 +57,8 @@ class Sorteios:
         """Média de g=1 menos média de g=0 dentro de cada trimestre q, somadas com o peso da regressão com efeito de trimestre."""
         ok = ~np.isnan(y)
         t, y, g, q = t[ok] - self.ini, y[ok], g[ok].astype(bool), q[ok]
+        k = np.isin(q, np.intersect1d(q[g], q[~g]))                 # trimestre sem um dos grupos tem peso zero em qualquer sorteio
+        t, y, g, q = t[k], y[k], g[k], np.unique(q[k], return_inverse=True)[1]
         nq = int(q.max()) + 1
 
         def tab(k: np.ndarray, v: np.ndarray) -> np.ndarray:

@@ -48,6 +48,13 @@ def test_dia_do_gap_nao_conta_e_a_resistencia_passa_a_ser_a_maxima_do_gap():
     assert e.idade.tolist()[0] == 2                                            # reteste do nível rompido no dia do gap
 
 
+def test_rompimento_anterior_a_liberacao_da_nota_nao_conta():
+    es = _estudo(_gaps(), [250], [0])
+    es.ev["nota"], es.ev["e1"] = .6, 257                           # nota liberada depois do rompimento do quinto pregão
+    d = dp.dias(es, 60)
+    assert d.idade.min() == 6 and not (d.A == 1).any() and d.em_risco.all()
+
+
 def test_janela_nao_olha_o_futuro():
     p, ate = aleatorio(), 320
     j = np.arange(p.N)
@@ -80,13 +87,16 @@ def test_analise_completa_em_dados_sinteticos(monkeypatch):
     monkeypatch.setattr(dp.ect, "plano", lambda nome="estudo_ect", _p=dp.ect.plano: {**_p(nome), "inferencia": dict(bloco=20, bloco_horizontes_longos=30, reamostragens=50, semente=1, ic=.95)} if nome == "estudo_ect" else _p(nome))
     es = dataclasses.replace(es, pl=dp.ect.plano())
     a = dp.Depois(es)
-    for f in (a.testes, a.comportamento, a.frequencia, a.por_regra, a.romper_ou_nao, a.espera, a.checagens_depois):
+    for f in (a.testes, a.comportamento, a.frequencia, a.por_regra, a.romper_ou_nao, a.espera, a.tipo_por_faixa, a.checagens_depois):
         f()
     pri = a.p[a.p.regra == "A"]
     assert (a.p.idade >= 1).all() and not pri.i.duplicated().any()
     t = saida["depois_testes_principais"].set_index("teste")
     assert t.n_1["D2"] == pri.exc_10.notna().sum()                             # quem rompe em D2 é exatamente o primeiro rompimento de cada evento
     assert np.allclose(saida["depois_padroes"].groupby("faixa").parcela.sum(), 1)
+    k = saida["depois_tipo_por_faixa"].query("faixa == 'todas'").set_index(["comparacao", "tipo"])
+    u = saida["depois_testes_tipos"].set_index("teste")
+    assert k.casos_1[("aprovado − reprovado", "B")] == u.n_1["B"] and k.casos_0[("esperar o reteste − comprar logo", "E")] == u.n_0["E"]
     c, f = saida["depois_curva"], saida["depois_frequencia"].query("regra == 'A' and ate == 60").set_index("faixa")
     assert np.allclose(c[c.pregao == 60].set_index("faixa").ja_rompeu, f.valor.loc[["baixa", "média", "alta"]]) and (c.groupby("faixa").ja_rompeu.diff().dropna() >= 0).all()
     e = saida["depois_esperar"]
@@ -94,3 +104,16 @@ def test_analise_completa_em_dados_sinteticos(monkeypatch):
     # trechos encadeados dão o acumulado sem custo
     r = saida["depois_retorno"].query("periodo == '2023 a 2026' and faixa == 'todas'")
     assert set(r.tipo) == {"acumulado", "trecho"} and len(r) == 10
+    # a regressão só com a nota é a inclinação dentro do trimestre
+    a.com_controles()
+    w = a.x[(a.x.janela >= 20) & a.x.ate_A.notna()].assign(y=lambda z: (z.ate_A <= 20).astype(float))
+    n_, y_ = (w[c] - w.groupby("q")[c].transform("mean") for c in ("nota", "y"))
+    rf = saida["depois_com_controles"].query("variavel == 'nota'").set_index(["medida", "modelo"])
+    assert np.isclose(rf.valor[("rompeu em até 20 pregões", "só a nota")], .5 * (n_ * y_).sum() / (n_ ** 2).sum()) and len(rf) == 6
+    # o recorte sem outro evento usa a janela de cada evento, e "todos" repete a tabela principal
+    a.x.loc[a.x.index % 4 == 0, "janela"] = 30
+    a.sem_outro_evento()
+    z, s = a.x[a.x.f_exc_60.notna()], saida["depois_sem_outro_evento"].set_index(["ate", "recorte"])
+    d60 = saida["depois_retorno_alta_baixa"].query("periodo == '2023 a 2026' and tipo == 'acumulado' and ate == 60").iloc[0]
+    assert s.diferenca[(60, "todos")] == d60.diferenca and s.eventos[(20, "todos")] == s.eventos[(20, "sem outro evento no prazo")]
+    assert s.eventos[(60, "sem outro evento no prazo")] == (z.janela >= 60).sum() < len(z)
