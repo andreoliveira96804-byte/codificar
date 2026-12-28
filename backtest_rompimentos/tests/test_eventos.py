@@ -1,7 +1,6 @@
 """Estudo de eventos: fórmula do retorno, proventos, splits, censura, eventos terminais e comparação E × A."""
 import numpy as np
 import pandas as pd
-import pytest
 
 from conftest import aleatorio, constante, fazer_painel, rodar
 from rompimentos import eventos as ev

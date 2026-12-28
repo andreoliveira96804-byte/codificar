@@ -188,10 +188,12 @@ def e_contra_a(m: Mercado, ret: pd.DataFrame, b: Bloco, bl: Blocos, cfg: dict, c
         lin.append(dict(politica=nome, rompimentos=len(r), media=y.mean(), ic_inf=ic[0], ic_sup=ic[1], mediana=np.median(y), taxa_acerto=(y > 0).mean(),
                         p5=np.quantile(y, .05), p95=np.quantile(y, .95), desvio=y.std(ddof=1),
                         razao_ganho_perda=y[y > 0].mean() / abs(y[y <= 0].mean()) if (y > 0).any() and (y <= 0).any() else np.nan))
+    razao = lambda v: v[v > 0].mean() / abs(v[v <= 0].mean()) if (v > 0).any() and (v <= 0).any() else np.nan
     grupo = r.resultado.replace(dict(cancelado_minima="cancelado", cancelado_fechamento="cancelado", confirmado_inelegivel="cancelado"))
     g = r.assign(grupo=np.where(r.comprou, "comprado", np.where(grupo == "comprado", "abertura_inviavel", grupo))).groupby("grupo")
     dec = g.agg(rompimentos=("t", "size"), ret_a=("ret_a", "mean"), ret_e=("ret_e", "mean"), dif=("dif", "mean"), acerto_a=("ret_a", lambda v: (v > 0).mean()),
-                ret_entrada=("ret_entrada", "mean"), acerto_entrada=("ret_entrada", lambda v: (v.dropna() > 0).mean()), desconto=("desconto", "mean")).reset_index()
+                razao_a=("ret_a", razao), ret_entrada=("ret_entrada", "mean"), acerto_entrada=("ret_entrada", lambda v: (v.dropna() > 0).mean()),
+                razao_entrada=("ret_entrada", razao), desconto=("desconto", "mean")).reset_index()
     dec["parcela"] = dec.rompimentos / len(r)
     dec["contribuicao_na_diferenca"] = dec.parcela * dec.dif
     return pd.DataFrame(lin), dec, r

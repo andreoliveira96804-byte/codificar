@@ -79,7 +79,7 @@ def candidatos(sinais: pd.DataFrame) -> dict[int, list]:
 
 
 def simular(m: Mercado, cand: dict[int, list], b: Bloco, par: Parametros) -> Resultado:
-    p, ind, c = m.p, m.ind, par.custo
+    p, c = m.p, par.custo
     O, H, L, C, M, emp = p.O, p.H, p.L, p.C, p.M, p.emp
     caixa, receber = par.capital, {}
     pos: dict[int, dict] = {}

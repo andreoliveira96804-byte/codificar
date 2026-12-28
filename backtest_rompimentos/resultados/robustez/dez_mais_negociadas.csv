@@ -1,0 +1,7 @@
+amostra,grupo,entradas,papeis,ret10_medio,ic_inf,ic_sup,taxa_acerto,excesso10_spy
+teste_final,"qualquer dia, na abertura",8050,24,0.01494411,0.0045514,0.0258682,0.57899371,0.00640377
+teste_final,gatilho intradiário tocado,1377,18,0.01419279,0.00089642,0.02691303,0.56778426,0.00453834
+teste_final,"A confirmada, abertura seguinte",750,16,0.01267517,-0.00210886,0.02696363,0.57028112,0.00362295
+adicional_2026,"qualquer dia, na abertura",2460,14,0.00501334,-0.02357521,0.03646038,0.47923729,0.00286512
+adicional_2026,gatilho intradiário tocado,347,13,0.01812408,-0.03585312,0.06068032,0.5015015,0.01293108
+adicional_2026,"A confirmada, abertura seguinte",197,12,0.01924643,-0.0454955,0.06796045,0.5212766,0.01191948

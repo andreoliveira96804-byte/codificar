@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from conftest import aleatorio, constante, fazer_painel, rodar
+from conftest import constante, fazer_painel, rodar
 from rompimentos import avaliacao as av
 from rompimentos import sinais
 from rompimentos.carteira import Mercado, Parametros, simular

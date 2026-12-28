@@ -1,0 +1,74 @@
+# Backtest de rompimentos de 20 pregões em ações dos EUA
+
+Seis estratégias de compra testadas com dados reais, de outubro de 2022 a dezembro de 2026. A pergunta: comprar rompimentos dá retorno líquido, e algum filtro melhora a regra simples?
+
+**Resposta curta:** no teste final (até dezembro de 2025), a regra simples perdeu dinheiro e ficou muito atrás do SPY, o fundo que replica o S&P 500. Nenhum filtro a melhorou de forma robusta. O relatório completo está em [`relatorio/relatorio.md`](relatorio/relatorio.md).
+
+## Como rodar
+
+Você precisa de Python 3.13, de cerca de 2 GB livres e de uma chave da Massive (antiga Polygon) com histórico de ações.
+
+Instale as dependências:
+
+```bash
+python3.13 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+```
+
+Informe a chave. Ela fica só na variável de ambiente e não é gravada em arquivo:
+
+```bash
+export MASSIVE_API_KEY="sua-chave"
+```
+
+Rode as três etapas, nesta ordem:
+
+```bash
+./rodar.sh dados
+```
+
+```bash
+./rodar.sh testes
+```
+
+```bash
+./rodar.sh analise
+```
+
+- **`dados`** baixa preços, cadastro histórico, desdobramentos, proventos, VIX e taxa livre de risco, e monta o painel. Leva cerca de 20 minutos na primeira vez; depois usa o cache em `dados/`.
+- **`testes`** confere os exemplos do protocolo e o simulador. Não usa a internet.
+- **`analise`** roda as carteiras, a inferência, os testes secundários, a auditoria, os gráficos e o relatório. Leva cerca de 3 minutos em quatro núcleos. Na primeira vez ainda baixa barras de 1 minuto para conferir as aberturas.
+
+**Atenção ao período:** o plano usado entrega uma janela móvel de cinco anos. Quem baixar os dados mais tarde não verá mais o começo de 2022, e os resultados mudam. Para reproduzir os mesmos números é preciso guardar a pasta `dados/`.
+
+## O que há em cada pasta
+
+| Pasta | Conteúdo |
+| --- | --- |
+| `config/` | Regras congeladas antes de qualquer retorno, com a assinatura SHA-256 que impede mudanças acidentais, e as correções de dados feitas à mão |
+| `src/rompimentos/` | Código |
+| `tests/` | Testes automáticos com dados sintéticos |
+| `resultados/` | Tabelas em CSV: operações, ordens, patrimônio diário, métricas, custos, eventos, auditoria e qualidade dos dados |
+| `relatorio/` | Relatório em Markdown e em HTML, com os gráficos |
+| `dados/` | Dados baixados. Fica fora do git porque pertence ao fornecedor |
+
+`resultados/volumosos/` (todos os sinais e todas as ordens) também fica fora do git, pelo mesmo motivo. O comando `analise` recria os arquivos.
+
+## O que faz cada módulo
+
+| Etapa | Módulos |
+| --- | --- |
+| Dados | `massive` (acesso à API), `baixar`, `calendario`, `universo` (identidade dos papéis), `emissores`, `intradiario`, `ajustes`, `painel`, `terminais` |
+| Regras e simulação | `protocolo`, `sinais`, `carteira`, `contexto` |
+| Análise principal | `principal` (carteiras e inferência), `avaliacao` (métricas e estatística), `estudo` e `eventos` (estudo de eventos), `custos` |
+| Testes secundários | `secundarios` |
+| Verificação | `auditoria`, `abertura`, `robustez`, `qualidade` |
+| Saída | `graficos`, `relatorio` |
+
+## Termos usados
+
+- **Rompimento:** a ação fecha acima da maior máxima dos 20 pregões anteriores.
+- **ATR** (*average true range*): amplitude média diária do preço.
+- **Sharpe:** retorno acima do caixa dividido pela oscilação da carteira.
+- **pb** (ponto-base): 0,01%.
+
+Estudo com dados históricos, sem recomendação de investimento.

@@ -1,0 +1,18 @@
+item,valor,observacao
+primeiro pregão com dados,2021-12-29,limite do plano: 5 anos corridos
+último pregão com dados,2026-12-24,último pregão completo disponível
+pregões no painel,1253,
+pregões iguais ao calendário da NYSE,True,exchange_calendars
+papéis no painel,4086,com ao menos um dia potencialmente elegível
+papéis elegíveis em algum dia avaliado,3409,
+papéis que deixaram de negociar antes do fim,708,"falidos, adquiridos ou deslistados: permanecem até o último dia"
+dias-papel elegíveis com volume estendido conhecido,1968726,
+volume fora da sessão regular: média,0.0213,"parcela do volume diário, retirada dos cálculos"
+volume fora da sessão regular: mediana,0.0093,
+volume fora da sessão regular: percentil 95,0.0799,
+abertura diária igual à 1ª barra regular de 30 min,0.999786,1968726 dias-papel elegíveis
+desdobramentos e grupamentos aplicados,1284 eventos,
+cisões creditadas,58,valor da empresa filha na data ex
+emissores estrangeiros fora do universo,542 papéis; 11.3% dos dias-papel do painel,relatórios 20-F/40-F/6-K
+trocas de ticker ligadas ao mesmo papel,726,
+tickers reutilizados separados,267,

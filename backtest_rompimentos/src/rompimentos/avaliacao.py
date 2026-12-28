@@ -184,7 +184,7 @@ def holm(p: np.ndarray) -> np.ndarray:
 
 
 def inferencia_sharpe(ex: pd.DataFrame, cfg: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """IC de cada Sharpe e, contra A, diferença, IC percentil, p-valor bilateral centrado e ajuste de Holm."""
+    """IC de cada Sharpe e, contra a primeira coluna (A), diferença, IC percentil, p-valor bilateral centrado e Holm."""
     b = cfg["avaliacao"]["bootstrap"]
     idx = indices_blocos(len(ex), b["bloco"], b["reamostragens"], b["semente"])
     boot = bootstrap_sharpe(ex.to_numpy(), idx)
@@ -193,11 +193,10 @@ def inferencia_sharpe(ex: pd.DataFrame, cfg: dict) -> tuple[pd.DataFrame, pd.Dat
     ics = pd.DataFrame(dict(regra=list(ex), sharpe=hat, ic_inf=np.quantile(boot, q[0], axis=0), ic_sup=np.quantile(boot, q[1], axis=0),
                             erro_padrao=boot.std(0, ddof=1)))
     linhas = []
-    for i, c in enumerate(ex):
-        if c == "A":
-            continue
+    base = ex.columns[0]
+    for i, c in enumerate(ex.columns[1:], 1):
         d, dh = boot[:, i] - boot[:, 0], hat[i] - hat[0]
-        linhas.append(dict(contraste=f"{c}-A", dif=dh, ic_inf=np.quantile(d, q[0]), ic_sup=np.quantile(d, q[1]), erro_padrao=d.std(ddof=1),
+        linhas.append(dict(contraste=f"{c}-{base}", dif=dh, ic_inf=np.quantile(d, q[0]), ic_sup=np.quantile(d, q[1]), erro_padrao=d.std(ddof=1),
                            p=(1 + np.sum(np.abs(d - dh) >= abs(dh))) / (len(d) + 1)))
     c = pd.DataFrame(linhas)
     c["p_holm"] = holm(c.p.to_numpy())

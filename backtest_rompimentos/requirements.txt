@@ -1,0 +1,14 @@
+# Versões exatas usadas no estudo (Python 3.13)
+exchange_calendars==4.13.4
+Markdown==3.11.5
+matplotlib==3.11.2
+numba==0.68.1
+numpy==2.5.5
+orjson==3.13.0
+pandas==3.1.2
+pyarrow==27.0.0
+pytest==9.2.0
+PyYAML==6.0.5
+requests==2.34.2
+scipy==1.18.1
+statsmodels==0.15.0

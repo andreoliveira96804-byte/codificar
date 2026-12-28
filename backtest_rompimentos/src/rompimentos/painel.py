@@ -195,8 +195,6 @@ def montar(verboso: bool = True) -> tuple[Painel, pd.DataFrame]:
     Vext = np.full((T, N), np.nan)
     usados = np.unique(tk[tk >= 0])
     falta = []
-    col_j = [np.flatnonzero((tk == t).any(0)) for t in ()]
-    onde = {}
     dk, jk = np.nonzero(tk >= 0)
     ordem = np.argsort(tk[dk, jk], kind="stable")
     dk, jk, tt = dk[ordem], jk[ordem], tk[dk, jk][ordem]

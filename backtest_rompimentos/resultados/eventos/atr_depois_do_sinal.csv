@@ -1,0 +1,5 @@
+amostra,grupo,sinais,razao_media,razao_mediana,parcela_que_expandiu,parcela_expandiu_25pct
+teste_final,D aceitos,1775,0.9685384,0.94903167,0.32676056,0.03605634
+teste_final,D descartados,95832,1.06157244,1.02511552,0.6014588,0.09426914
+adicional_2026,D aceitos,278,0.94909766,0.93535784,0.35251799,0.06115108
+adicional_2026,D descartados,32116,1.0943769,1.05906187,0.73430689,0.11548761

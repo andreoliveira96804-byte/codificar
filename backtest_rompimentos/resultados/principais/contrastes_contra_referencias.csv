@@ -1,0 +1,25 @@
+amostra,regra,referencia,dif,ic_inf,ic_sup,p
+teste_final,A,SPY com a mesma exposição,-1.22513612,-2.06074609,-0.33707115,0.00359964
+teste_final,A,SPY comprado,-1.40091557,-2.2476596,-0.52865584,0.00059994
+teste_final,B,SPY com a mesma exposição,-0.56606964,-1.48543493,0.38486321,0.23347665
+teste_final,B,SPY comprado,-0.79420322,-1.68553123,0.13300072,0.08589141
+teste_final,C,SPY com a mesma exposição,-1.23183413,-2.02221281,-0.41783128,0.0019998
+teste_final,C,SPY comprado,-1.41548001,-2.18995519,-0.62085831,0.00039996
+teste_final,D,SPY com a mesma exposição,-1.60122571,-2.77273838,-0.66351083,0.00459954
+teste_final,D,SPY comprado,-2.2081312,-3.43994752,-1.15164882,0.00019998
+teste_final,E,SPY com a mesma exposição,0.13302071,-0.61965632,0.81344828,0.7080292
+teste_final,E,SPY comprado,-0.12627761,-0.87718683,0.59082499,0.72482752
+teste_final,F,SPY com a mesma exposição,-0.8927784,-1.81994226,-0.2068268,0.03529647
+teste_final,F,SPY comprado,-1.18419184,-2.13922956,-0.45599106,0.00839916
+adicional_2026,A,SPY com a mesma exposição,0.62622577,-1.45485947,2.40426844,0.51984802
+adicional_2026,A,SPY comprado,0.28652774,-1.8988341,2.19609622,0.78492151
+adicional_2026,B,SPY com a mesma exposição,-1.06755324,-3.2681211,0.70052189,0.29487051
+adicional_2026,B,SPY comprado,-1.39894591,-3.65493756,0.33855993,0.17858214
+adicional_2026,C,SPY com a mesma exposição,0.48570735,-1.75579439,2.13867402,0.62793721
+adicional_2026,C,SPY comprado,0.14718808,-2.17202793,1.909112,0.88571143
+adicional_2026,D,SPY com a mesma exposição,0.02873823,-3.32820154,1.83780207,0.98110189
+adicional_2026,D,SPY comprado,-0.35959088,-3.51337277,1.36889996,0.76632337
+adicional_2026,E,SPY com a mesma exposição,0.72505887,-1.33455839,2.21636442,0.42125787
+adicional_2026,E,SPY comprado,0.10884986,-1.87357152,1.34531155,0.89481052
+adicional_2026,F,SPY com a mesma exposição,-0.91235224,-4.19015695,1.52873003,0.53434657
+adicional_2026,F,SPY comprado,-1.30930293,-4.42558312,1.1639818,0.36336366

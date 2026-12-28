@@ -15,7 +15,7 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from .ajustes import correcoes
-from .caminhos import BRUTOS
+from .caminhos import BRUTOS, RESULTADOS
 from .carteira import Mercado, Parametros, candidatos, simular
 from .contexto import Contexto, csv, ler, montar
 from .protocolo import REGRAS
@@ -228,6 +228,29 @@ def saltos_em_posicao(cx: Contexto, limite: float = .15) -> pd.DataFrame:
     d = pd.DataFrame(linhas)
     csv(d, "auditoria/saltos_em_posicao.csv", 4)
     return d
+
+
+def inferencia_refeita(cx: Contexto, semente: int = 7) -> pd.DataFrame:
+    """Refaz os contrastes principais só com os CSVs publicados, com outro código de sorteio e outra semente."""
+    d, r, c = (pd.read_csv(RESULTADOS / "principais" / f"{n}.csv") for n in ("patrimonio_diario", "referencias_retorno_diario", "contrastes_contra_A"))
+    b, partes = cx.cfg["avaliacao"]["bootstrap"], []
+    for am, g in c.groupby("amostra", sort=False):
+        ret = d[d.amostra == am].pivot(index="data", columns="regra", values="patrimonio").pct_change().dropna()
+        ex = ret.sub(r[r.amostra == am].set_index("data").caixa_rf, axis=0).to_numpy()
+        n, q, rng = len(ex), b["bloco"], np.random.default_rng(semente)
+
+        def sharpe(m: np.ndarray) -> np.ndarray:
+            return np.sqrt(252) * m.mean(0) / m.std(0, ddof=1)
+        boot = np.array([sharpe(ex[(rng.integers(0, n - q + 1, -(-n // q))[:, None] + np.arange(q)).ravel()[:n]]) for _ in range(b["reamostragens"])])
+        obs, dif = sharpe(ex)[1:] - sharpe(ex)[0], boot[:, 1:] - boot[:, :1]
+        p = ((np.abs(dif - obs) >= np.abs(obs)).sum(0) + 1) / (len(dif) + 1)
+        o, aj = np.argsort(p), np.empty(len(p))
+        aj[o] = np.minimum(1, np.maximum.accumulate((len(p) - np.arange(len(p))) * p[o]))
+        lim = np.quantile(dif, [.025, .975], axis=0)
+        partes.append(g.assign(dif_refeita=obs, ic_inf_refeito=lim[0], ic_sup_refeito=lim[1], p_refeito=p, p_holm_refeito=aj))
+    t = pd.concat(partes, ignore_index=True)
+    csv(t, "auditoria/inferencia_refeita.csv")
+    return t
 
 
 if __name__ == "__main__":

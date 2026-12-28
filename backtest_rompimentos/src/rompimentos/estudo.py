@@ -47,7 +47,6 @@ def geral(cx: Contexto) -> None:
 
 
 def regimes(cx: Contexto) -> None:
-    c = cx.cfg["custos"]["principal_pb_por_lado"] / 1e4
     v = pd.read_csv(av.EXTERNOS / "VIX_History.csv")
     dv = pd.to_datetime(v.DATE, format="%m/%d/%Y").dt.strftime("%Y-%m-%d").to_numpy()
     tercil = pd.Series(ev.tercis_vix(v.CLOSE.to_numpy(float)), index=dv).reindex(cx.p.datas).to_numpy()
