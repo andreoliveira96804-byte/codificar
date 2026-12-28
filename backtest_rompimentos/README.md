@@ -83,7 +83,7 @@ A primeira execução baixa os preços de 5 minutos dos dias dos eventos e dos m
 | Análise principal | `principal` (carteiras e inferência), `avaliacao` (métricas e estatística), `estudo` e `eventos` (estudo de eventos), `custos` |
 | Testes secundários | `secundarios` |
 | Notas de teleconferência | `ect` (base), `ect_analise` (dia do gap), `ect_depois` (os 60 pregões seguintes), `ect_carteiras` (regras A–F por faixa de nota, só com sinais depois do gap), `ect_auditoria` |
-| Operar o rompimento | `ect_barras` (barras de 5 minutos), `keltner` (o canal em cada prazo gráfico), `ect_entradas` (sinais de compra), `ect_operar` (vendas e resultado de cada operação), `ect_operar_analise` (médias, intervalos e testes), `ect_conta` (conta simulada) |
+| Operar o rompimento | `ect_barras` (barras de 5 minutos), `keltner` (o canal em cada prazo gráfico), `ect_entradas` (sinais de compra), `ect_operar` (vendas e resultado de cada operação), `ect_operar_analise` (médias, intervalos e testes), `ect_conta` (conta simulada), `ect_faixa` (compra na faixa de abertura de 15 ou 30 minutos, com stop curto) |
 | Verificação | `auditoria`, `abertura`, `robustez`, `qualidade` |
 | Saída | `graficos`, `relatorio` |
 

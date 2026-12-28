@@ -338,3 +338,31 @@ def test_analise_completa_em_dados_sinteticos(preparado, monkeypatch):
     assert np.isclose(y["rompimento"], g.set_index(["entrada", "saida"]).acima_spy[("rompimento", "20 pregões")])
     q = saida["operar_regra_checagens"].set_index("checagem").acima_spy
     assert q["custo de 0,00% por lado"] > q["a regra pedida"] > q["custo de 0,50% por lado"]
+
+
+def test_faixa_de_abertura(tmp_path, monkeypatch):
+    from rompimentos import ect_faixa as ef
+    o, h, l, c, v = constante(T=330, N=1, o=100.0, h=101.0, l=99.0, c=100.0)
+    p = fazer_painel(o, h, l, c, v)
+    es = _estudo(p, [250], [0])
+    mesa = _mesa(p, es, tmp_path, monkeypatch)
+    s = pd.DataFrame(dict(i=[0], j=[0], t=[259], e=[260]))
+    def barras(resto):                                              # três barras formam a faixa 99,5 a 100,5
+        x = [(100, 100.5, 99.8), (100, 100.2, 99.5), (100, 100.3, 99.9), *resto]
+        pd.DataFrame([dict(d=260, k=k, o=a, h=b, l=m, c=a, v=1.0) for k, (a, b, m) in enumerate(x)]).to_parquet(tmp_path / "X.parquet")
+        return ef.comprar(s, np.array(["X"]), 3)
+    assert np.isnan(barras([(100, 100.5, 99.0)]).pe[0])             # encostar não é romper
+    z = barras([(100, 100.4, 99.0), (100.2, 100.9, 100.1), (100.6, 100.8, 100.0)])
+    assert (z.ke[0], z.pe[0], z.topo[0], z.piso[0], z.minima_e[0]) == (4, 100.5, 100.5, 99.5, 100.0)     # a mínima antes da compra não conta
+    assert barras([(100.8, 100.9, 100.7)]).pe[0] == 100.8           # abriu acima da faixa: paga a abertura
+    vende = lambda q, **k: ef.com_stop(mesa, mesa.operar(q, "20 pregões"), q.piso.to_numpy(), **k).iloc[0]
+    l[261:, 0] = 99.6
+    assert vende(z).x == 280 and vende(z).motivo == ect_operar.PRAZO
+    l[265, 0] = 99.4
+    r = vende(z)
+    assert (r.x, r.px, r.motivo) == (265, 99.5, ect_operar.STOP) and vende(z, so_no_dia=True).x == 280
+    o[264, 0], l[264, 0] = 98, 97
+    r = vende(z)
+    assert (r.x, r.px, r.motivo) == (264, 98, ect_operar.STOP_ABERTURA)
+    r = vende(barras([(100.2, 100.9, 99.5)]))
+    assert (r.x, r.px) == (260, 99.5) and np.isclose(r.ret, 99.5 / 100.5 * .999 / 1.001 - 1)

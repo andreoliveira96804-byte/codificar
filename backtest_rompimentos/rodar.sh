@@ -64,6 +64,7 @@ operar() {                                             # filtros de volume e ten
   [ -s dados/ect/barras5/SPY.parquet ] || m ect_barras
   m ect_operar_analise & a=$!; m ect_conta & b=$!
   juntos $a $b
+  m ect_faixa                                          # checagem posterior: faixa de abertura e stop curto
 }
 
 case "${1:-}" in
