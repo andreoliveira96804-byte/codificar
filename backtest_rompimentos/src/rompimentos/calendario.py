@@ -23,3 +23,9 @@ def tabela(ini: str = INICIO, fim: str = FIM) -> pd.DataFrame:
     out = pd.DataFrame({"data": [str(d.date()) for d in ses], "abre_ms": ms(sch["open"]), "fecha_ms": ms(sch["close"])})
     out["meia_sessao"] = (out.fecha_ms - out.abre_ms) < 6.4 * 3600_000
     return out
+
+
+def pregoes_por_mes() -> pd.Series:
+    """Total de pregões de cada mês inteiro (inclusive meses que a amostra cobre só em parte)."""
+    cal = xc.get_calendar("XNYS", start="2021-12-01", end="2026-12-31")
+    return pd.Series([str(d.date())[:7] for d in cal.sessions]).value_counts()
