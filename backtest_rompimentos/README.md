@@ -42,10 +42,11 @@ Rode as três etapas, nesta ordem:
 
 ## Estudo das notas de teleconferência
 
-Um segundo estudo pergunta se uma nota dada à teleconferência de resultados (*earnings call*) separa as ações que saltaram depois do balanço. O salto de preço é chamado de *gap*. São duas partes, cada uma com um plano congelado antes de calcular os retornos definidos nele. O código recusa um arquivo diferente.
+Um segundo estudo pergunta se uma nota dada à teleconferência de resultados (*earnings call*) separa as ações que saltaram depois do balanço. O salto de preço é chamado de *gap*. São três partes, cada uma com um plano congelado antes de calcular os retornos definidos nele. O código recusa um arquivo diferente.
 
 - **O dia do gap:** [`config/estudo_ect.yaml`](config/estudo_ect.yaml). Retorno por faixa de nota e rompimento no próprio dia.
 - **Depois do gap:** [`config/estudo_ect_depois.yaml`](config/estudo_ect_depois.yaml). Os 60 pregões seguintes: como a ação anda, se e quando rompe, com qual das regras A–F e o que vem depois.
+- **Operar o rompimento:** [`config/estudo_ect_operar.yaml`](config/estudo_ect_operar.yaml). Rompimento depois do *gap* com filtros de volume e de tendência, oito variantes, seis formas de vender e um canal de Keltner em gráficos de 5 minutos a um dia. O que foi acrescentado depois da primeira rodada fica separado no código, com `posterior` no nome.
 - **Notas e resultados:** são particulares e não estão aqui. O código espera a planilha em `dados/ect/notas_ect.xlsx` e grava em `resultados/ect/`; as duas pastas ficam fora do git.
 
 Com a planilha no lugar e as três etapas acima concluídas:
@@ -54,7 +55,11 @@ Com a planilha no lugar e as três etapas acima concluídas:
 ./rodar.sh ect
 ```
 
-A primeira execução baixa os preços de 5 minutos dos dias dos eventos. As seguintes usam o cache.
+A primeira execução baixa os preços de 5 minutos dos dias dos eventos e dos meses em volta deles. As seguintes usam o cache. Para refazer só a terceira parte, que leva cerca de 2 minutos:
+
+```bash
+./rodar.sh operar
+```
 
 ## O que há em cada pasta
 
@@ -78,6 +83,7 @@ A primeira execução baixa os preços de 5 minutos dos dias dos eventos. As seg
 | Análise principal | `principal` (carteiras e inferência), `avaliacao` (métricas e estatística), `estudo` e `eventos` (estudo de eventos), `custos` |
 | Testes secundários | `secundarios` |
 | Notas de teleconferência | `ect` (base), `ect_analise` (dia do gap), `ect_depois` (os 60 pregões seguintes), `ect_carteiras` (regras A–F por faixa de nota, só com sinais depois do gap), `ect_auditoria` |
+| Operar o rompimento | `ect_barras` (barras de 5 minutos), `keltner` (o canal em cada prazo gráfico), `ect_entradas` (sinais de compra), `ect_operar` (vendas e resultado de cada operação), `ect_operar_analise` (médias, intervalos e testes), `ect_conta` (conta simulada) |
 | Verificação | `auditoria`, `abertura`, `robustez`, `qualidade` |
 | Saída | `graficos`, `relatorio` |
 
@@ -85,6 +91,7 @@ A primeira execução baixa os preços de 5 minutos dos dias dos eventos. As seg
 
 - **Rompimento:** a ação fecha acima da maior máxima dos 20 pregões anteriores.
 - **ATR** (*average true range*): amplitude média diária do preço.
+- **Canal de Keltner:** faixa em volta de uma média móvel, com largura medida em ATR.
 - **Sharpe:** retorno acima do caixa dividido pela oscilação da carteira.
 - **pb** (ponto-base): 0,01%.
 

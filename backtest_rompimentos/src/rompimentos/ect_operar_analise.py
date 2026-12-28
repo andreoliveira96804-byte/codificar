@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from . import avaliacao as av
-from . import ect_barras, ect_operar
+from . import ect_barras, ect_operar, eventos
 from .ect_analise import Sorteios, aparar, csv
 from .ect_entradas import NB, PRAZOS_MIN
 from .ect_operar import ANTES, LOGO, MESMO_DIA, OPERACOES, PEDIDA, PRINCIPAL, RECENTE, SAIDAS, TODO, VARIANTES, VERSOES, liquido
@@ -77,9 +77,9 @@ class Resultados:
         cedo = o.data.to_numpy(str) < "2025"
         return dict(**rot, n=r["operacoes"], valor=r["acima_spy"], **{k: r[k] for k in IC}, cedo=o.exc[cedo].mean(), recente=o.exc[~cedo].mean(), com_25pb=r["com_25pb"], menor_efeito_visivel=r.get("menor_efeito_visivel", np.nan))
 
-    def menos(self, a: pd.DataFrame, b: pd.DataFrame, saida: str, **rot) -> dict:
+    def menos(self, a: pd.DataFrame, b: pd.DataFrame, venda: str, **rot) -> dict:
         """Média das operações de a menos a das operações de b, com as mesmas datas sorteadas para as duas."""
-        S, y25 = self._s(saida), lambda o: (liquido(o, .0025) - o.spy).mean()
+        S, y25 = self._s(venda), lambda o: (liquido(o, .0025) - o.spy).mean()
         rot = dict(**rot, n=len(a), n_base=len(b))
         if min(len(a), len(b)) < self.min:
             return rot
@@ -268,6 +268,34 @@ class Resultados:
             lin.append(dict(grafico=m, operacoes=len(z), sinal=z.sinal.mean(), mesma_hora_sem_sinal=z.controle.mean(), diferenca=v["valor"], **{k: v[k] for k in IC}, dias_de_controle=z.dias.median()))
         print(csv(pd.DataFrame(lin), "operar_mesma_hora").round(5).to_string())
 
+    # -------------------------------------------------------------- 6. perguntas que só surgiram depois de ver os resultados
+    def posteriores(self) -> None:
+        g, d = self.g, self.d[self.d.nota >= self.nota]
+        cedo, vinte = "até 20 pregões", "20 pregões"
+        lin = [self.menos(g[(cedo, x)], g[(LOGO, x)], x, comparacao=f"{cedo} − comprar logo", saida=x) for x in (PRINCIPAL, vinte)]
+        lin += [self.menos(g[(cedo, x)], g[(PEDIDA, x)], x, comparacao=f"{cedo} − regra pedida", saida=x) for x in (PRINCIPAL, vinte)]
+        print(csv(pd.DataFrame(lin), "operar_posterior_cedo").round(4).to_string())
+        print(csv(pd.DataFrame([self.resumo(g[(r, vinte)], vinte, entrada=r) for r in (*FILTROS, LOGO)]), "operar_posterior_filtros")[["entrada", "operacoes", "acima_spy", *IC]].round(4).to_string())
+        idade = self.d.set_index(["i", "t"]).idade
+        lin = []
+        for x in (PRINCIPAL, vinte):
+            o = g[(PEDIDA, x)]
+            v = idade.reindex(pd.MultiIndex.from_frame(o[["i", "t"]])).to_numpy()
+            lin += [self.resumo(o[(v >= a) & (v <= b)], x, saida=x, de=a, ate=b) for a, b in ((1, 1), (2, 5), (6, 20), (21, 60))]
+        print(csv(pd.DataFrame(lin), "operar_posterior_idade")[["saida", "de", "ate", "operacoes", "retorno", "acima_spy", "ic_inf", "ic_sup", "p"]].round(4).to_string())
+        r, nota = d[d.rompimento], self.es.ev.nota.to_numpy()
+        passa = [dict(medida="rompimentos que passam", item=n, parcela=k.mean(), base=len(r)) for n, k in (("volume", r["rompimento + volume"]), ("tendência", r["rompimento + tendência"]), ("os dois", r[PEDIDA]))]
+        for m in ("diário", *PRAZOS_MIN):
+            s = self.ent[f"keltner {m}" + ("" if m == "diário" else " min")]
+            passa.append(dict(medida="dias da janela com sinal do Keltner", item=str(m), parcela=len(s[nota[s.i] >= self.nota].drop_duplicates(["i", "t"])) / len(d), base=len(d)))
+        print(csv(pd.DataFrame(passa), "operar_posterior_parcelas").round(4).to_string())
+        lin, hs = [], list(range(1, 21))
+        for n in (PEDIDA, "rompimento", LOGO):
+            o = g[(n, vinte)]
+            y = eventos.avaliar(self.es.m, pd.DataFrame(dict(j=o.j.astype(int), t=o.t.astype(int))), self.es.bl, hs, self.mesa.c)[[f"exc_{h}" for h in hs]].dropna()
+            lin += [dict(entrada=n, pregao=h, operacoes=len(y), acima_spy=y[f"exc_{h}"].mean()) for h in hs]
+        csv(pd.DataFrame(lin), "operar_trajetoria")
+
 
 def rodar(etapas: list[str]) -> None:
     mesa, d, ent, s = ect_operar.preparar()
@@ -276,7 +304,7 @@ def rodar(etapas: list[str]) -> None:
     s.to_parquet(ect_operar.SINAIS_HORA)
     o.to_parquet(OPERACOES)
     r = Resultados(mesa, d, ent, o)
-    for e in etapas or ("regra", "indicador", "variantes", "saidas", "grade", "escolha", "notas", "mesma_hora"):
+    for e in etapas or ("regra", "indicador", "variantes", "saidas", "grade", "escolha", "notas", "mesma_hora", "posteriores"):
         print(f"\n===== {e}", flush=True)
         getattr(r, e)()
 

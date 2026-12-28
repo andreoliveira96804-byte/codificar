@@ -230,6 +230,10 @@ def test_mesmo_resultado_do_estudo_de_eventos(preparado):
     b = eventos.avaliar(es.m, q[["j", "t"]].reset_index(drop=True), es.bl, [10, 20], mesa.c)
     b = b[b.ret_10.notna()].reset_index(drop=True)
     assert len(a) == len(b) > 100 and np.allclose(a.ret, b.ret_10) and np.allclose(a.exc, b.exc_10)
+    for x in range(341, 350):                                       # papel 8 deixa de negociar em 350: último fechamento, contra o SPY da abertura seguinte
+        q8 = ect_operar.diaria(es, pd.DataFrame(dict(i=[8], j=[8], t=[x - 1])))
+        z, w = mesa.operar(q8, "10 pregões").iloc[0], eventos.avaliar(es.m, q8[["j", "t"]], es.bl, [10], mesa.c).iloc[0]
+        assert (z.x, z.motivo) == (350, ect_operar.TERMINAL) and np.isclose(z.ret, w.ret_10) and np.isclose(z.exc, w.exc_10)
     a, b = mesa.operar(q, "20 pregões"), eventos.avaliar(es.m, q[["j", "t"]].reset_index(drop=True), es.bl, [20], mesa.c).dropna(subset="ret_20")
     assert np.allclose(a.exc, b.exc_20)
 
@@ -318,7 +322,7 @@ def test_analise_completa_em_dados_sinteticos(preparado, monkeypatch):
     o = ect_operar.grade(mesa, ent)
     assert not o[o.saida != "mesmo dia"].duplicated(["entrada", "saida", "i"]).any()
     r = oa.Resultados(mesa, d, ent, o)
-    for f in (r.regra, r.indicador, r.variantes, r.saidas, r.grade, r.escolha, r.notas, r.mesma_hora):
+    for f in (r.regra, r.indicador, r.variantes, r.saidas, r.grade, r.escolha, r.notas, r.mesma_hora, r.posteriores):
         f()
     assert set(r.a.nota) == {.5, .6}
     k = saida["operar_regra"].query("periodo == '2023 a 2026'").set_index("entrada").operacoes
@@ -330,5 +334,7 @@ def test_analise_completa_em_dados_sinteticos(preparado, monkeypatch):
     # diferença entre dois grupos iguais é zero, e a mesma conta da média sai pelos dois caminhos
     z = r.g[("rompimento", "10 pregões")]
     assert np.isclose(r.menos(z, z, "10 pregões")["valor"], 0) and np.allclose(r.sorteio(r.s, z.t.to_numpy(), z.exc.to_numpy()).std(ddof=1), t["erro_padrao"])
+    y = saida["operar_trajetoria"].query("pregao == 20").set_index("entrada").acima_spy
+    assert np.isclose(y["rompimento"], g.set_index(["entrada", "saida"]).acima_spy[("rompimento", "20 pregões")])
     q = saida["operar_regra_checagens"].set_index("checagem").acima_spy
     assert q["custo de 0,00% por lado"] > q["a regra pedida"] > q["custo de 0,50% por lado"]

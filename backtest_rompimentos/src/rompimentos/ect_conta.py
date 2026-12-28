@@ -154,6 +154,9 @@ def contas_do_plano() -> list[tuple[str, str]]:
     return [(PEDIDA, x) for x in SAIDAS] + [("keltner diário + filtros", PRINCIPAL)] + [(r, PRINCIPAL) for r in k] + [(r, MESMO_DIA) for r in k] + [(LOGO, PRINCIPAL)]
 
 
+POSTERIOR = ("até 20 pregões", "20 pregões")                         # conta fora do plano, acrescentada depois da primeira rodada: só ilustra
+
+
 def ordens_da_conta(mesa: Mesa, s: pd.DataFrame, saida: str, nota: float) -> pd.DataFrame:
     """Todos os sinais de nota alta em ações que passam nos filtros de preço e liquidez, com a venda já definida."""
     es = mesa.es
@@ -177,7 +180,7 @@ def _rodar(chave: tuple[str, str]) -> dict:
 
 def contas(mesa: Mesa, ent: dict[str, pd.DataFrame]) -> None:
     es, pl = mesa.es, mesa.pl
-    lista, custos = contas_do_plano(), pl["carteira"]["custos_pb_por_lado"]
+    lista, custos = [*contas_do_plano(), POSTERIOR], pl["carteira"]["custos_pb_por_lado"]
     fonte = {**ent, LOGO: ect_operar.logo(es)}
     _M.update(es=es, custos=custos, ordens={k: ordens_da_conta(mesa, fonte[k[0]], k[1], pl["eventos"]["nota_minima"]) for k in lista})
     with get_context("fork").Pool(4) as pool:

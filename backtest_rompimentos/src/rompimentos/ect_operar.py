@@ -71,11 +71,11 @@ def _sair(tipo, h, mult, e, j, pe, minima, O, L, C, Cm, M, base, atr, ultima, ab
         k = alvo
         while k < T and np.isnan(O[k, b]) and k <= ultima[b]:
             k += 1
-        if k > ultima[b]:                                           # deixou de negociar: último fechamento, sem custo de venda
+        if k > ultima[b]:                                           # deixou de negociar: último fechamento, na abertura seguinte, sem custo de venda
             k = max(min(ultima[b] + 1, T - 1), a)
-            x[q], kx[q], px[q], mot[q] = k, FECHO, Cm[k, b], TERMINAL
+            x[q], px[q], mot[q] = k, Cm[k, b], TERMINAL
         elif k >= T:
-            x[q], kx[q], px[q], mot[q] = T - 1, FECHO, Cm[T - 1, b], ATRASO
+            x[q], px[q], mot[q] = T - 1, Cm[T - 1, b], ATRASO
         else:
             x[q], px[q], mot[q] = k, O[k, b], motivo if k == alvo else ATRASO
     return x, kx, px, mot
