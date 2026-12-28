@@ -366,3 +366,23 @@ def test_faixa_de_abertura(tmp_path, monkeypatch):
     assert (r.x, r.px, r.motivo) == (264, 98, ect_operar.STOP_ABERTURA)
     r = vende(barras([(100.2, 100.9, 99.5)]))
     assert (r.x, r.px) == (260, 99.5) and np.isclose(r.ret, 99.5 / 100.5 * .999 / 1.001 - 1)
+
+
+def test_venda_pela_media(preparado, tmp_path, monkeypatch):
+    from rompimentos import ect_faixa, ect_media as em
+    es, mesa, d, ent, s = preparado
+    q = ent["rompimento"].drop_duplicates("i")
+    a = mesa.operar(q, "20 pregões")
+    b = em.vender(mesa, a[["i", "j", "t", "e", "ke", "pe", "minima_e"]], prazo=20)
+    assert len(a) > 20 and np.allclose(a.ret, b.ret) and np.allclose(a.exc, b.exc)
+    a, b = ect_faixa.com_stop(mesa, a, (a.pe * .95).to_numpy()), em.vender(mesa, a[["i", "j", "t", "e", "ke", "pe", "minima_e"]], stop=.05, prazo=20)
+    assert np.allclose(a.ret, b.ret) and a.motivo.isin([ect_operar.STOP, ect_operar.STOP_ABERTURA]).any()
+    o, h, l, c, v = constante(T=330, N=1, o=100.0, h=101.0, l=99.0, c=100.0)
+    c[262, 0] = 95
+    p = fazer_painel(o, h, l, c, v)
+    mesa = _mesa(p, _estudo(p, [250], [0]), tmp_path, monkeypatch)
+    s = pd.DataFrame(dict(i=[0], j=[0], t=[259], k=[NB], e=[260], ke=[0], pe=[100.0], minima_e=[99.0]))
+    m = np.full((330, 1), 99.0)
+    um = lambda **k: em.vender(mesa, s, media=m, **k).iloc[0]
+    assert (um().x, um().px, um().motivo) == (263, 100, ect_operar.LINHA)       # fecha abaixo em 262, vende na abertura de 263
+    assert (um(minimo=20).x, um(minimo=20).motivo) == (329, em.ABERTA)          # antes do mínimo a média não vale; fim dos dados: último fechamento
