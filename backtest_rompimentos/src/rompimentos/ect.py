@@ -35,11 +35,11 @@ COLUNAS = {"Ticker": "tk", "Data do gap": "gap_d", "Nota ECT": "nota", "Faixa da
 FAIXAS = ("baixa", "média", "alta")
 
 
-def plano() -> dict:
+def plano(nome: str = "estudo_ect") -> dict:
     """Lê o plano congelado e recusa arquivo diferente do registrado."""
-    b = (RAIZ / "config" / "estudo_ect.yaml").read_bytes()
-    if hashlib.sha256(b).hexdigest() != (RAIZ / "config" / "estudo_ect.sha256").read_text().split()[0]:
-        raise RuntimeError("estudo_ect.yaml difere do registrado")
+    b = (RAIZ / "config" / f"{nome}.yaml").read_bytes()
+    if hashlib.sha256(b).hexdigest() != (RAIZ / "config" / f"{nome}.sha256").read_text().split()[0]:
+        raise RuntimeError(f"{nome}.yaml difere do registrado")
     return yaml.safe_load(b)
 
 

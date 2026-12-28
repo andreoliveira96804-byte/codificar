@@ -1,0 +1,64 @@
+# ESTUDO DAS NOTAS ECT, SEGUNDA PARTE: o que acontece DEPOIS do dia do gap.
+# Plano congelado antes de calcular os retornos definidos aqui.
+# ECT = earnings call transcript, a transcrição da teleconferência de resultados. SPY = fundo que replica o S&P 500.
+# "pb" = pontos-base (1 pb = 0,01%). RF = taxa livre de risco. G = dia do gap.
+versao: "1.0"
+data_do_registro: "2026-12-28"
+motivo: "o dono das notas esclareceu que procura o comportamento posterior ao gap, e não o rompimento no próprio dia"
+visto_antes_do_registro: >
+  Todos os resultados do primeiro plano (estudo_ect.yaml), que incluem o retorno a partir da abertura seguinte ao gap
+  e os sinais A–F até 60 pregões depois, por faixa de nota. Contagem de sinais por regra e faixa na janela abaixo.
+  Por isso D1, D3 e as regras por nota olham com outro recorte algo já visto em parte. D2, os tipos na janela e a
+  espera pelo rompimento são novos.
+
+eventos: "os mesmos do primeiro plano, com as mesmas faixas de nota"
+
+janela:
+  inicio: "G+1; nada do que acontece em G conta como rompimento"
+  fim: "G+60, ou a véspera do próximo evento da mesma ação na planilha, ou o fim dos dados, o que vier antes"
+  pregoes: 60
+
+rompimento:
+  A: "fechamento acima da maior máxima dos 20 pregões anteriores; até G+20 essa janela inclui o próprio dia do gap"
+  B_C_D_F: "os filtros do protocolo.yaml, com os mesmos números, no dia do rompimento"
+  E: "reteste confirmado dentro da janela, de rompimento ocorrido em G ou depois"
+  liquidez: "sem filtro: entram todas as ações da planilha; os filtros do protocolo valem só na checagem e na carteira"
+  primeiro_sinal: "para cada evento e regra conta o primeiro sinal da janela"
+
+resultado:
+  compra: "abertura do pregão seguinte ao sinal"
+  horizontes: [5, 10, 20]
+  principal: 10
+  custo_pb_por_lado: 10
+  medida: "retorno líquido, com proventos, menos o retorno do SPY no mesmo intervalo"
+
+testes:
+  minimo_por_grupo: 50
+  comparacao: "sempre dentro do mesmo trimestre"
+  principais:                         # Holm sobre os três
+    D1: "nota: alta − baixa, compra depois do primeiro rompimento da janela"
+    D2: "rompimento: ação que rompe no dia − ações que ainda não romperam desde o gap, na mesma faixa de nota, no mesmo trimestre e com a mesma idade do gap"
+    D3: "frequência: parcela que rompe em até 20 pregões depois do gap, alta − baixa"
+  idades_do_gap_em_D2: [1, 2, 3, 5, 10, 20, 40, 60]     # último pregão de cada grupo
+  tipos: [B, C, D, F, E]              # Holm; entre todos os rompimentos da janela: aprovados − reprovados; E: esperar o reteste − comprar logo, saída comum em t+11
+  regras_por_nota: [A, B, C, D, E, F] # Holm; primeiro sinal de cada regra: alta − baixa
+  criterio: "o mesmo do primeiro plano"
+
+descritivo:                           # sem alegação de significância
+  - "retorno acima do SPY a partir da primeira abertura útil depois do gap: 5, 10, 20, 40 e 60 pregões, e por trecho"
+  - "devolver o gap: algum fechamento abaixo do fechamento anterior ao gap em até 5, 20 e 60 pregões"
+  - "nova máxima: algum fechamento acima da máxima do dia do gap em até 5, 20 e 60 pregões"
+  - "padrões em 60 pregões: rompeu em até 5; rompeu entre 6 e 60; não rompeu e devolveu o gap; não rompeu nem devolveu"
+  - "resultado do primeiro rompimento por idade do gap: 1 a 5, 6 a 20 e 21 a 60 pregões"
+  - "correlação de postos entre a nota e ter o sinal, e entre a nota e o resultado do sinal, por regra"
+  - "comprar logo na abertura seguinte × esperar o primeiro rompimento; saída comum 20 e 60 pregões depois da primeira abertura; dinheiro parado rende RF"
+  - "carteira do protocolo só com sinais posteriores ao dia do gap: uma por faixa de nota e uma sem olhar a nota"
+
+inferencia: "a mesma do primeiro plano: blocos móveis de 20 datas (60 para prazos acima de 20 pregões), 10.000 reamostragens, semente 42, intervalo de 95%"
+
+checagens:
+  - "por período e por ano"
+  - "só ações que passam nos filtros do protocolo"
+  - "regressão com efeito de trimestre: nota, tamanho do gap, volume financeiro, volatilidade, retorno anterior ao gap, idade do gap e retorno entre o gap e o rompimento"
+  - "notas embaralhadas dentro do trimestre"
+  - "datas de rompimento e retornos refeitos dos arquivos brutos, com outro código"
