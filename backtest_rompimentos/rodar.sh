@@ -6,6 +6,7 @@
 #   ./rodar.sh tudo       as três etapas, nessa ordem
 #   ./rodar.sh ect        estudo das notas de teleconferência (precisa das etapas acima e de dados/ect/notas_ect.xlsx; ~6 min)
 #   ./rodar.sh operar     só a terceira parte desse estudo: filtros de volume e tendência, variantes e canal de Keltner (~2 min)
+#   ./rodar.sh tendencia  rompimentos em ações fortes do mercado inteiro (~1 min)
 set -euo pipefail
 cd "$(dirname "$0")"
 export PYTHONPATH=src
@@ -26,7 +27,7 @@ dados() {
 }
 
 testes() {
-  python -m pytest -q tests/test_carteira.py & a=$!
+  python -m pytest -q tests/test_carteira.py tests/test_tendencia.py & a=$!
   python -m pytest -q tests/test_eventos.py & b=$!
   python -m pytest -q tests/test_protocolo.py & c=$!
   python -m pytest -q tests/test_ect.py tests/test_ect_depois.py tests/test_ect_operar.py & d=$!
@@ -74,5 +75,6 @@ case "${1:-}" in
   tudo) dados; testes; analise ;;
   ect) ect ;;
   operar) operar ;;
-  *) sed -n '2,7p' "$0"; exit 2 ;;
+  tendencia) m tendencia ;;
+  *) sed -n '2,9p' "$0"; exit 2 ;;
 esac

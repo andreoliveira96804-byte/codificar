@@ -61,6 +61,14 @@ A primeira execução baixa os preços de 5 minutos dos dias dos eventos e dos m
 ./rodar.sh operar
 ```
 
+## Rompimentos em ações fortes
+
+Um terceiro estudo aplica os rompimentos ao mercado inteiro, só em ações em tendência que subiram 50% ou mais em seis meses, e mede se o canal de Keltner tem relação com a continuidade. Plano: [`config/estudo_tendencia.yaml`](config/estudo_tendencia.yaml). Precisa só da etapa `dados`:
+
+```bash
+./rodar.sh tendencia
+```
+
 ## O que há em cada pasta
 
 | Pasta | Conteúdo |
@@ -84,6 +92,7 @@ A primeira execução baixa os preços de 5 minutos dos dias dos eventos e dos m
 | Testes secundários | `secundarios` |
 | Notas de teleconferência | `ect` (base), `ect_analise` (dia do gap), `ect_depois` (os 60 pregões seguintes), `ect_carteiras` (regras A–F por faixa de nota, só com sinais depois do gap), `ect_auditoria` |
 | Operar o rompimento | `ect_barras` (barras de 5 minutos), `keltner` (o canal em cada prazo gráfico), `ect_entradas` (sinais de compra), `ect_operar` (vendas e resultado de cada operação), `ect_operar_analise` (médias, intervalos e testes), `ect_conta` (conta simulada), `ect_faixa` (compra na faixa de abertura de 15 ou 30 minutos, com stop curto), `ect_media` (venda pela média móvel, com stop fixo) |
+| Ações fortes | `tendencia` (sinais, simulador rápido, relação estatística e contas) |
 | Verificação | `auditoria`, `abertura`, `robustez`, `qualidade` |
 | Saída | `graficos`, `relatorio` |
 
