@@ -1,0 +1,96 @@
+# ESTUDO DAS NOTAS ECT, TERCEIRA PARTE: como operar rompimentos depois do gap, com filtro de volume e de tendência.
+# Plano congelado antes de calcular qualquer retorno definido aqui.
+# ECT = earnings call transcript, a transcrição da teleconferência de resultados. SPY = fundo que replica o S&P 500.
+# ATR = average true range, a amplitude média de um candle. EMA = média móvel exponencial. SMA = média móvel simples.
+# "pb" = pontos-base (1 pb = 0,01%). G = dia do gap.
+versao: "1.0"
+data_do_registro: "2026-12-28"
+motivo: "o dono das notas pediu um backtest de rompimento em notas acima de 0,5 com filtro de volume e de tendência, com variantes minhas e com o indicador de canal de Keltner que ele usa no gráfico"
+visto_antes_do_registro: >
+  Os resultados das duas primeiras partes. Entre eles, o primeiro rompimento depois do gap só com o filtro de volume e só com
+  o de tendência, por faixa de nota e por período; por isso a regra pedida não é um teste às cegas. Nunca calculados: os dois
+  filtros juntos, as variantes, as saídas que não são por prazo e tudo o que usa candles de 5 a 60 minutos. Também foram vistas
+  a contagem de sinais de cada regra e a conferência das barras de 5 minutos com as diárias. Pela contagem ficou de fora a
+  variante "SPY acima da média de 200", que mudava só 6% dos casos, e entrou a de volume pela mediana, porque nos 20 pregões
+  depois do gap a média de volume carrega o volume do próprio dia do gap.
+
+eventos:
+  nota_minima: 0.50                   # a faixa "alta" da planilha
+  conferencia: "só nota acima de 0,50, sem os casos com exatamente 0,50"
+  controle: "as mesmas regras nas notas abaixo de 0,50"
+
+janela:
+  pregoes: 60
+  inicio: "G+1, ou a primeira abertura em que a nota já podia ser usada; nada do próprio dia do gap conta"
+  fim: "G+60, ou a véspera do próximo evento da mesma ação na planilha, ou o fim dos dados"
+
+filtros:
+  volume_minimo: 2.0                  # volume do candle ÷ média dos 20 candles anteriores do mesmo gráfico
+  janela_do_volume: 20
+  tendencia: "preço acima da SMA de 50 e da SMA de 200 pregões; no gráfico diário as médias incluem o próprio dia, nos menores são as da véspera"
+
+regra_pedida: "fechamento acima da maior máxima dos 20 pregões anteriores, com os dois filtros no mesmo dia"
+
+keltner:
+  canal: {ema: 20, atr: 20, mult: 2.0, faixa: 20}       # os valores que vieram no indicador; nenhum foi ajustado
+  sinal: "máxima do candle acima da maior máxima dos 20 candles anteriores e fechamento acima de EMA20 + 2 × ATR20, tudo no mesmo gráfico"
+  graficos: [diário, 60, 30, 15, 5]   # minutos; horário regular, candles contados das 9:30
+  versoes: [sem filtros, com os dois filtros, tendência + volume acumulado do dia contra a mesma hora dos 20 pregões anteriores]
+  usos:
+    dias: "primeiro sinal depois do gap, saída principal"
+    dia: "primeiro sinal de cada dia da janela, venda no fechamento do mesmo dia"
+
+variantes:                            # todas partem da regra pedida e mudam uma coisa só
+  volume_menor: {volume_minimo: 1.5}
+  volume_mediana: "volume 2 vezes a mediana, e não a média, dos 20 pregões anteriores"
+  fechamento_forte: {parte_do_dia: 0.75}                # fechou no quarto de cima da amplitude do dia
+  sem_esticar: {atr_maximo: 1.0}                        # fechou no máximo 1 ATR de 14 dias acima da resistência
+  cedo: {pregoes: 20}                                   # só nos 20 primeiros pregões depois do gap
+  segurou_o_gap: "nenhum fechamento abaixo da mínima do dia do gap até o sinal"
+  topo_do_gap: "a resistência é a máxima do dia do gap, cruzada no fechamento"
+  sem_esperar_o_fechamento: "confere a regra a cada 5 minutos, com o volume acumulado contra a mesma hora dos 20 pregões anteriores"
+
+compra: "abertura do candle seguinte ao do sinal; sem candle até o pregão seguinte, não há compra"
+
+saidas:
+  principal: 10                       # abertura do 10º pregão depois da compra
+  prazo_longo: 20
+  linha_do_meio: {maximo: 60}         # fechou abaixo da EMA20 do mesmo gráfico do sinal: vende na abertura do candle seguinte
+  stop: {atr: 2.0, maximo: 20}        # preço da compra menos 2 ATR de 20 dias, tocado durante o dia; abertura abaixo dele vende na abertura
+  trilha: {atr: 3.0, maximo: 60}      # fechou abaixo do maior (fechamento − 3 ATR de 20 dias) desde a compra: vende na abertura seguinte
+  dia: "fechamento do mesmo dia; só para sinais dentro do pregão"
+
+resultado:
+  custo_pb_por_lado: 10
+  medida: "retorno líquido, com proventos, menos o retorno do SPY entre os mesmos horários"
+  unidade: "o primeiro sinal de cada evento; na venda no mesmo dia, o primeiro de cada dia"
+  amostra: "só operações cujo prazo máximo cabe nos dados"
+
+testes:
+  minimo: 50
+  regra_pedida:                       # Holm sobre os três
+    R1: "a regra contra o SPY"
+    R2: "os filtros: rompimentos aprovados pelos dois − rompimentos reprovados por pelo menos um, no mesmo trimestre, todos os da janela"
+    R3: "a regra − comprar todos os gaps de nota alta na primeira abertura utilizável, 10 pregões"
+  indicador: "contra o SPY, com os dois filtros: cinco gráficos com saída principal e quatro com venda no mesmo dia; Holm sobre os nove"
+  variantes: "cada uma − a regra pedida; Holm sobre as oito"
+  saidas: "cada saída − a principal, nas mesmas operações da regra pedida; Holm sobre as quatro"
+  grade: "todas as entradas × todas as saídas: a melhor é melhor do que a sorte daria com tantas tentativas? (maior estatística t, mesmos sorteios para todas)"
+  escolha: "a melhor da grade nas operações encerradas até 31/12/2024, com pelo menos 50 casos, conferida nos sinais de 2025 e 2026"
+  criterio: "evidência robusta: p corrigido abaixo de 5%, mesmo sinal em 2023–2024 e 2025–2026 e ainda positivo com 25 pb por lado; indício: p sem correção abaixo de 5% e mesmo sinal nos dois períodos; senão, inconclusivo"
+
+inferencia: "blocos móveis de 20 datas (60 nas saídas de até 60 pregões, menos na grade), 10.000 reamostragens, semente 42, intervalo de 95%"
+
+carteira:
+  regras: "as do protocolo: US$ 100 mil, 10 posições de até 10%, 0,1% do volume financeiro médio, caixa rendendo RF, 10 pb por lado, só ações que passam nos filtros de preço e liquidez"
+  sinais: "todos os da janela; ação que já está na conta é ignorada"
+  contas: "regra pedida com cada saída; indicador com filtros em cada gráfico e uso; comprar todos os gaps de nota alta; SPY"
+  sorte: "cada conta refeita 20 vezes pulando ao acaso 10% dos pares evento e dia"
+  custos_pb_por_lado: [10, 25, 50]
+
+checagens:
+  - "nota acima de 0,50; só ações líquidas; todos os sinais em vez do primeiro; por ano; custo de 0, 5, 25 e 50 pb"
+  - "as mesmas regras em notas abaixo de 0,50"
+  - "na venda no mesmo dia: a mesma ação, comprada na mesma hora, em dias da janela sem sinal até aquela hora"
+  - "o indicador original rodado em outro programa, candle a candle"
+  - "operações refeitas dos arquivos brutos com outro código; futuro trocado não pode mudar sinal"
