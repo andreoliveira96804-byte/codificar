@@ -5,6 +5,7 @@
 #   ./rodar.sh analise    carteiras, inferência, eventos, custos, secundários, auditoria, gráficos e relatório (~3 min)
 #   ./rodar.sh tudo       as três etapas, nessa ordem
 #   ./rodar.sh ect        estudo das notas de teleconferência (precisa das etapas acima e de dados/ect/notas_ect.xlsx; ~6 min)
+#   ./rodar.sh operar     só a terceira parte desse estudo: filtros de volume e tendência, variantes e canal de Keltner (~2 min)
 set -euo pipefail
 cd "$(dirname "$0")"
 export PYTHONPATH=src
@@ -28,7 +29,7 @@ testes() {
   python -m pytest -q tests/test_carteira.py & a=$!
   python -m pytest -q tests/test_eventos.py & b=$!
   python -m pytest -q tests/test_protocolo.py & c=$!
-  python -m pytest -q tests/test_ect.py tests/test_ect_depois.py & d=$!
+  python -m pytest -q tests/test_ect.py tests/test_ect_depois.py tests/test_ect_operar.py & d=$!
   juntos $a $b $c $d
 }
 
@@ -56,6 +57,13 @@ ect() {
   m ect_depois embaralhar & a=$!; m ect_depois refazer & b=$!
   juntos $a $b
   m ect_carteiras
+  operar
+}
+
+operar() {                                             # filtros de volume e tendência, variantes, canal de Keltner
+  [ -s dados/ect/barras5/SPY.parquet ] || m ect_barras
+  m ect_operar_analise & a=$!; m ect_conta & b=$!
+  juntos $a $b
 }
 
 case "${1:-}" in
@@ -64,5 +72,6 @@ case "${1:-}" in
   analise) analise ;;
   tudo) dados; testes; analise ;;
   ect) ect ;;
+  operar) operar ;;
   *) sed -n '2,7p' "$0"; exit 2 ;;
 esac
