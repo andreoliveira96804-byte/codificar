@@ -1,0 +1,19 @@
+# Força relativa em dois níveis como filtro e como gatilho. Congelado antes de juntar a força relativa com qualquer retorno.
+# Até aqui só foram contados sinais: 86% dos rompimentos em tendência já lideram o setor; em 59% o setor lidera o SPY.
+# Já eram conhecidos os resultados dos rompimentos sem este filtro, com e sem crescimento, e que 2026 foi fraco.
+forca_relativa: "fechamento da ação / fechamento do ETF do setor; fechamento do ETF / fechamento do SPY"
+lidera: {ema: 21, inclinacao: 5, regra: "razão acima da EMA e EMA maior do que 5 pregões antes"}
+setor: "código SIC traduzido para um ETF; listas temáticas têm prioridade; sem ETF próprio, fica fora das perguntas sobre setor"
+base: "rompimento de 20 pregões com tendência (médias de 50 e 200), elegível, sem exigir 50% de alta"
+crescimento: "filtro principal do estudo_crescimento"
+gatilho: "primeiro dia em que a ação passa a liderar o setor, com tendência, crescimento e setor liderando, sem rompimento no dia"
+operacao: "stop de 8%, saída pela EMA 40, uma posição por ação, custo de 10 pb por lado"
+perguntas:
+  T1: "ação lidera − não lidera, retorno de 20 pregões contra o SPY, mesmo trimestre"
+  T2: "setor lidera − não lidera, retorno de 20 pregões contra o SPY, mesmo trimestre"
+  T3: "com crescimento: os dois lideram − o resto, R acima do SPY, mesmo trimestre"
+  T4: "com crescimento e os dois liderando: R médio acima do SPY"
+  T5: "gatilho: R médio acima do SPY"
+descritivo: "quintis da força relativa de 63 pregões; volume de 2 vezes; ano a ano"
+conta: "a mesma do estudo_tendencia, com 20 sorteios"
+inferencia: "blocos móveis de 60 datas, 10.000 reamostragens, semente 42, intervalo de 95%; Holm em T1 a T5"
