@@ -37,6 +37,7 @@ def test_diferenca_igual_a_regressao_com_efeito_de_trimestre():
     assert np.isclose(r["valor"], b, atol=1e-6)
     d = s.diferenca(t, y, a, q)
     assert np.isclose(d["ic_inf"], r["ic_inf"], atol=1e-4) and np.isclose(d["ic_sup"], r["ic_sup"], atol=1e-4)
+    assert np.isclose(s.ponto(y, a, q), b, atol=1e-10) and np.isnan(s.ponto(y[a], a[a], q[a]))
     # sem o efeito de trimestre a comparação simples erraria, porque os grupos mudam de tamanho com o tempo
     assert abs(y[a].mean() - y[~a].mean() - b) > .01
 
@@ -52,6 +53,20 @@ def test_media_e_p_valor_reagem_ao_efeito():
     z = y.copy()
     z[:10] = np.nan
     assert np.isclose(s.media(t, z)["valor"], y[10:].mean())
+
+
+def test_correlacao_de_postos_dentro_do_trimestre():
+    g = np.random.default_rng(7)
+    n = 600
+    t, q = np.sort(g.integers(BL.ini, BL.fim + 1, n)), np.zeros(n, int)
+    a = g.integers(0, 8, n) / 10                                   # com empates, como as notas
+    b = .2 * a + g.normal(0, .1, n)
+    s = sorteio()
+    assert np.isclose(s.correlacao(t, a, b, q)["valor"], pd.Series(a).corr(pd.Series(b), method="spearman"))
+    # um degrau comum ao trimestre inteiro não pode virar correlação
+    q = (t - BL.ini) // 50
+    r = s.correlacao(t, a + 5.0 * q, g.normal(0, .1, n) + 3.0 * q, q)
+    assert r["ic_inf"] < 0 < r["ic_sup"] and abs(r["valor"]) < .15
 
 
 def test_blocos_preservam_o_numero_de_pregoes():

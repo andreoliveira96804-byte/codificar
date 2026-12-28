@@ -20,6 +20,7 @@ from .protocolo import REGRAS, Bloco
 warnings.filterwarnings("ignore", category=pd.errors.PerformanceWarning)
 HS = list(range(1, 61))
 EVENTOS = ect.PASTA / "eventos_com_resultados.parquet"             # uma linha por evento: fora do repositório
+RETESTES, SINAIS = ect.PASTA / "retestes.parquet", ect.PASTA / "sinais_com_nota.parquet"
 
 
 def csv(d: pd.DataFrame, nome: str) -> pd.DataFrame:
@@ -69,6 +70,27 @@ class Sorteios:
                 w = np.nan_to_num(n1 * n0 / (n1 + n0))
                 return np.where(w > 0, w * (s1 / n1 - s0 / n0), 0).sum(-1) / w.sum(-1)
         return self._resumo(est(*(m.sum(0) for m in M)), est(*(self.W @ m for m in M)))
+
+    @staticmethod
+    def ponto(y: np.ndarray, g: np.ndarray, q: np.ndarray) -> float:
+        """Só a estimativa de ``diferenca``, sem sorteios. Ausente se faltar um dos grupos."""
+        ok = ~np.isnan(y)
+        y, g, q = y[ok], g[ok].astype(bool), q[ok]
+        soma = lambda k, v=None: np.bincount(q[k], weights=None if v is None else v[k], minlength=int(q.max(initial=0)) + 1).astype(float)
+        n1, n0 = soma(g), soma(~g)
+        k = (n1 > 0) & (n0 > 0)
+        w = n1[k] * n0[k] / (n1 + n0)[k]
+        return float((w * (soma(g, y)[k] / n1[k] - soma(~g, y)[k] / n0[k])).sum() / w.sum()) if k.any() else np.nan
+
+    def correlacao(self, t: np.ndarray, a: np.ndarray, b: np.ndarray, q: np.ndarray) -> dict:
+        """Correlação de postos entre a e b: cada um vira sua posição dentro do trimestre, e as posições são correlacionadas."""
+        ok = ~(np.isnan(a) | np.isnan(b))
+        d = pd.DataFrame(dict(a=a[ok], b=b[ok], q=q[ok]))
+        u, v = ((d.groupby("q")[c].rank(pct=True) - d.groupby("q")[c].rank(pct=True).groupby(d.q).transform("mean")).to_numpy() for c in "ab")
+        s = [np.bincount(t[ok] - self.ini, weights=z, minlength=self.n) for z in (u * v, u * u, v * v)]
+        c = lambda uv, uu, vv: uv / np.sqrt(uu * vv)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return self._resumo(c(*(z.sum() for z in s)), c(*(self.W @ z for z in s)))
 
     def regressao(self, t: np.ndarray, y: np.ndarray, X: np.ndarray, q: np.ndarray) -> list[dict]:
         """Mínimos quadrados com efeito de trimestre; um resumo por coluna de X."""
@@ -150,9 +172,9 @@ class Analise:
     def _s(self, h: int) -> Sorteios:
         return self.s if h <= 20 else self.s_longo
 
-    def linha(self, g: pd.DataFrame, momento: str, h: int, **rot) -> dict:
+    def linha(self, g: pd.DataFrame, mom: str, h: int, **rot) -> dict:
         """Descrição de um grupo de eventos: retorno, retorno acima do SPY e incerteza."""
-        y, z = g[f"{momento}_ret_{h}"].to_numpy(), g[f"{momento}_exc_{h}"].to_numpy()
+        y, z = g[f"{mom}_ret_{h}"].to_numpy(), g[f"{mom}_exc_{h}"].to_numpy()
         ok = ~np.isnan(y)
         if ok.sum() == 0:
             return dict(**rot, h=h, eventos=len(g), observados=0)
@@ -171,7 +193,7 @@ class Analise:
             return dict(**out, situacao="amostra insuficiente")
         r = self.s.diferenca(tt, y, g, qq)
         cedo = self.es.p.datas[tt] < "2025"
-        dif = lambda k, v: self.s.diferenca(tt[k], v[k], g[k], qq[k])["valor"]
+        dif = lambda k, v: self.s.ponto(v[k], g[k], qq[k])
         por_q = [y[ok & g & (qq == k)].mean() - y[ok & ~g & (qq == k)].mean() for k in np.unique(qq) if (ok & g & (qq == k)).sum() >= 3 and (ok & ~g & (qq == k)).sum() >= 3]
         return dict(**out, diferenca=r["valor"], ic_inf=r["ic_inf"], ic_sup=r["ic_sup"], erro_padrao=r["erro_padrao"], p=r["p"], dif_2023_2024=dif(cedo, y), dif_2025_2026=dif(~cedo, y),
                     dif_aparada=dif(ok, aparar(y)), trimestres_a_favor=int(np.sum(np.array(por_q) > 0)), trimestres=len(por_q), menor_efeito_visivel=2.8 * r["erro_padrao"], situacao="")
@@ -257,6 +279,14 @@ class Analise:
                             ic_inf=i["ic_inf"], ic_sup=i["ic_sup"], erro_padrao=i["erro_padrao"], acima_spy_mediano=e.e_exc_10.median(), bateu_spy=(e.e_exc_10 > 0).mean(), p5=e.e_ret_10.quantile(.05), p95=e.e_ret_10.quantile(.95)))
         csv(pd.DataFrame(lin), "rompimentos_por_tipo_e_faixa")
         csv(pd.DataFrame(fmt), "rompimentos_por_formato")
+        lin = []                                                    # checagem feita depois: os dois efeitos, um dentro do outro
+        for rom, nome in ((1, "rompeu"), (0, "não rompeu")):
+            z = x[(x.faixa != "média") & (x.A == rom)]
+            lin.append(self.contraste(z, z.faixa == "alta", f"f_exc_{h}", dentro_de=nome, comparacao="nota alta − nota baixa"))
+        for f in FAIXAS:
+            z = x[(x.faixa == f) & x.A.notna()]
+            lin.append(self.contraste(z, z.A == 1, f"f_exc_{h}", dentro_de=f"nota {f}", comparacao="rompeu − não rompeu"))
+        csv(pd.DataFrame(lin), "rompimento_e_nota")
         r = self.r[self.r.dif.notna()]
         csv(pd.concat([r.assign(faixa="todas"), r]).groupby("faixa").agg(rompimentos=("dif", "size"), comprar_logo=("ret_a", "mean"), esperar_reteste=("ret_e", "mean"), diferenca=("dif", "mean")).reset_index(), "reteste_por_faixa")
 
@@ -270,7 +300,10 @@ class Analise:
         s["evento"], s["faixa"] = i, np.where(i >= 0, x.faixa.to_numpy()[i], "sem nota")
         s["q"] = pd.Categorical([str(pd.Period(d, "Q")) for d in es.p.datas[s.t]]).codes
         s["no_dia_do_gap"] = (i >= 0) & (s.t.to_numpy() == x.g.to_numpy()[i])
-        lin, con, dat = [], [], []
+        s["nota"] = np.where(i >= 0, x.nota.to_numpy()[i], np.nan)
+        s[i >= 0].to_parquet(SINAIS, index=False)
+        lin, con, dat, dep, per = [], [], [], [], []
+        recente = es.p.datas[s.t.to_numpy()] >= "2025"
         for r in REGRAS:
             g = s[s.regra == r]
             for f in ("sem nota", "com nota", *FAIXAS):
@@ -281,8 +314,16 @@ class Analise:
                     b = self.s.media(k.t.to_numpy(), z)
                     lin.append(dict(regra=r, faixa=f, h=h, sinais=len(k), no_dia_do_gap=int(k.no_dia_do_gap.sum()), eventos=int(k.evento[k.evento >= 0].nunique()), observados=int(ok.sum()), retorno=y[ok].mean(),
                                     ganhou=(y[ok] > 0).mean(), acima_spy=z[ok].mean(), ic_inf=b["ic_inf"], ic_sup=b["ic_sup"], acima_spy_mediano=np.median(z[ok]), bateu_spy=(z[ok] > 0).mean()))
+            for nome, k in (("2023–2024", ~recente), ("2025–2026", recente)):      # checagem feita depois
+                for f in FAIXAS:
+                    y = s[k & (s.regra == r) & (s.faixa == f)]
+                    y = y[y.exc_10.notna()]
+                    b = self.s.media(y.t.to_numpy(), y.exc_10.to_numpy()) if len(y) >= 50 else dict(valor=y.exc_10.mean(), ic_inf=np.nan, ic_sup=np.nan, p=np.nan)
+                    per.append(dict(regra=r, periodo=nome, faixa=f, observados=len(y), acima_spy=b["valor"], ic_inf=b["ic_inf"], ic_sup=b["ic_sup"], p=b["p"]))
             ab = g[g.faixa.isin(["alta", "baixa"])]
             con.append(self.contraste(ab, ab.faixa == "alta", "exc_10", t="t", teste=r, pergunta="sinais com nota vigente: alta − baixa"))
+            z = ab[~ab.no_dia_do_gap]                                # checagem feita depois: sem os sinais do próprio dia do gap
+            dep.append(self.contraste(z, z.faixa == "alta", "exc_10", t="t", teste=r, pergunta="só sinais depois do dia do gap: alta − baixa"))
             for f in ("com nota", *FAIXAS):                          # mesmas datas: com nota × ações sem nota
                 k = g[g.evento >= 0] if f == "com nota" else g[g.faixa == f]
                 m = pd.concat([k.groupby("t").exc_10.mean().rename("a"), g[g.evento < 0].groupby("t").exc_10.mean().rename("b")], axis=1).dropna()
@@ -290,6 +331,8 @@ class Analise:
                 dat.append(dict(regra=r, faixa=f, datas=len(m), com_nota=m.a.mean(), sem_nota=m.b.mean(), diferenca=b["valor"], ic_inf=b["ic_inf"], ic_sup=b["ic_sup"], p=b["p"]))
         csv(pd.DataFrame(lin), "regras_por_nota")
         csv(pd.DataFrame(dat), "regras_mesma_data_contra_sem_nota")
+        csv(pd.DataFrame(dep), "regras_depois_do_dia_do_gap")
+        csv(pd.DataFrame(per), "regras_por_nota_e_periodo")
         return csv(self.julgar(con), "testes_regras_por_nota")
 
     # -------------------------------------------------------------- checagens
@@ -351,7 +394,7 @@ class Analise:
 def rodar() -> Analise:
     a = Analise(ect.montar())
     a.x.to_parquet(EVENTOS, index=False)
-    a.r.to_parquet(ect.PASTA / "retestes.parquet", index=False)
+    a.r.to_parquet(RETESTES, index=False)
     print(a.principais().to_string())
     print(a.tipos().to_string())
     a.comportamento()
