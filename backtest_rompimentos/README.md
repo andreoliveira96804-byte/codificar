@@ -69,6 +69,16 @@ Um terceiro estudo aplica os rompimentos ao mercado inteiro, só em ações em t
 ./rodar.sh tendencia
 ```
 
+A continuação usa o crescimento de receita e lucro como filtro, com os balanços abertos da SEC e o dia em que cada um foi publicado. Plano: [`config/estudo_crescimento.yaml`](config/estudo_crescimento.yaml). O primeiro comando baixa os balanços (~8 min):
+
+```bash
+./rodar.sh balancos
+```
+
+```bash
+./rodar.sh crescimento
+```
+
 ## O que há em cada pasta
 
 | Pasta | Conteúdo |
@@ -92,7 +102,7 @@ Um terceiro estudo aplica os rompimentos ao mercado inteiro, só em ações em t
 | Testes secundários | `secundarios` |
 | Notas de teleconferência | `ect` (base), `ect_analise` (dia do gap), `ect_depois` (os 60 pregões seguintes), `ect_carteiras` (regras A–F por faixa de nota, só com sinais depois do gap), `ect_auditoria` |
 | Operar o rompimento | `ect_barras` (barras de 5 minutos), `keltner` (o canal em cada prazo gráfico), `ect_entradas` (sinais de compra), `ect_operar` (vendas e resultado de cada operação), `ect_operar_analise` (médias, intervalos e testes), `ect_conta` (conta simulada), `ect_faixa` (compra na faixa de abertura de 15 ou 30 minutos, com stop curto), `ect_media` (venda pela média móvel, com stop fixo) |
-| Ações fortes | `tendencia` (sinais, simulador rápido, relação estatística e contas) |
+| Ações fortes | `tendencia` (sinais, simulador rápido, relação estatística e contas), `balancos` (receita e lucro da SEC), `crescimento` (filtro e resultados) |
 | Verificação | `auditoria`, `abertura`, `robustez`, `qualidade` |
 | Saída | `graficos`, `relatorio` |
 

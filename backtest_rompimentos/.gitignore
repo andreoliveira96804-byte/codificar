@@ -10,3 +10,4 @@ __pycache__/
 .pytest_cache/
 .venv/
 resultados/tendencia_*.csv
+resultados/crescimento_*.csv
