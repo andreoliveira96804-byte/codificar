@@ -1,0 +1,33 @@
+# Rompimentos em ações fortes do mercado americano inteiro, sem nota e sem gap. Congelado antes de calcular qualquer retorno.
+# Até aqui só foram contados sinais. Já era conhecido: a regra simples de 20 pregões, sem filtro de força, perdeu do SPY no
+# primeiro estudo; em ações com nota, stop de 8% com saída pela EMA 40 foi a combinação preferida (daí o padrão abaixo).
+universo: "elegibilidade do protocolo (preço de US$ 5 ou mais, US$ 10 milhões por dia), inclusive ações que depois saíram da bolsa"
+periodo: "sinais de 2023-01-01 a 2026-12-24"
+filtro_de_forca:
+  tendencia: "fechamento acima das médias simples de 50 e de 200 pregões"
+  desempenho: {pregoes: 126, minimo: 0.50}
+rompimento: {maxima: 20}               # fechamento acima da maior máxima dos 20 pregões anteriores
+keltner: {ema: 20, atr: 20, multiplo: 2.0}   # fechamento acima de EMA20 + 2 ATR20 no mesmo dia do rompimento
+
+relacao_estatistica:
+  unidade: "todo dia de rompimento em ação com o filtro de força; repetido só com o primeiro rompimento em 10 pregões"
+  retorno: "compra na abertura seguinte, contra o SPY, custo de 10 pb por lado; horizontes 5, 10, 20, 40 e 60; principal: 20"
+  continuidade: "chance de subir 8% antes de cair 8%, em até 40 pregões; se os dois ocorrem no mesmo dia, conta como queda"
+  perguntas:
+    T1: "rompimento − mesmos papéis fortes sem rompimento, no mesmo dia, 20 pregões"
+    T2: "rompimento com Keltner − rompimento sem Keltner, no mesmo trimestre, 20 pregões"
+    T3: "inclinação do retorno de 20 pregões na distância (fechamento − EMA20) / ATR20, no mesmo trimestre"
+    T4: "igual a T2, na continuidade"
+  descritivo: "cinco faixas iguais da distância"
+operacao:
+  compra: "abertura seguinte ao sinal; uma posição por ação; pode comprar de novo depois de vender"
+  stop: 0.08
+  media: 40                             # fechou abaixo da EMA: vende na abertura seguinte
+  entradas: [rompimento, rompimento com keltner, rompimento sem keltner, rompimento com volume de 2 vezes a média]
+  escada: "o mesmo rompimento sem filtro, só com tendência, e com tendência e desempenho"
+  perguntas:
+    T5: "R médio acima do SPY do rompimento"
+    T6: "R médio acima do SPY do rompimento com keltner"
+  outras_saidas: "stop de 8% e 20 pregões; stop de 15% e 20 pregões; stop de 15% e EMA 40"
+conta: "US$ 100 mil, risco de 0,5%, até 25% por ação, sem alavancagem; falta de dinheiro resolvida por sorteio (20 vezes) e por maior desempenho"
+inferencia: "blocos móveis de 60 datas, 10.000 reamostragens, semente 42, intervalo de 95%; Holm em T1 a T6; leitura também em 2023–2024 e 2025–2026"
