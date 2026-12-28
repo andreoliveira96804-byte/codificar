@@ -1,0 +1,101 @@
+# PROTOCOLO CONGELADO — Backtest de seis estratégias de rompimento em ações dos EUA
+# Registrado no git ANTES do cálculo de qualquer retorno de estratégia. Os números são hipóteses
+# de pesquisa fixadas de antemão; nenhum foi ajustado ao resultado.
+# "pb" = pontos-base (1 pb = 0,01%). ATR = Average True Range (amplitude média verdadeira).
+# RVOL = volume relativo. SMA = média móvel simples. RF = taxa livre de risco. SPY = fundo que replica o S&P 500.
+versao: "1.0"
+data_do_registro: "2026-12-28"
+
+amostras:
+  observacao: >
+    O plano da Massive entrega 5 anos corridos (primeira barra: 2021-12-29). Por decisão do usuário, nenhuma
+    segunda fonte de preços foi usada. Os cortes originais foram preservados; o que não tem dado fica vazio.
+  desenvolvimento: {inicio: "2010-01-01", fim: "2018-12-31", situacao: sem_cobertura}
+  validacao:       {inicio: "2019-01-01", fim: "2021-12-31", situacao: sem_cobertura}
+  teste_final:     {inicio: "2022-01-01", fim: "2025-12-31", situacao: parcial}   # começa no 1º pregão com 200 anteriores
+  adicional_2026:  {inicio: "2026-01-01", fim: "2026-12-24", situacao: ano_quase_completo}  # nunca usado para escolher regras
+
+universo:
+  bolsas: [XNYS, XNAS, XASE]          # NYSE, Nasdaq, NYSE American
+  tipo: "ação ordinária na data (cadastro histórico diário do fornecedor + correções listadas em correcoes_dados.yaml)"
+  emissor: "doméstico dos EUA: último relatório periódico entregue à SEC antes de t é 10-K/10-Q (não 20-F/40-F, nem fundo N-CSR)"
+  pregoes_validos_anteriores: 200
+  preco_minimo_t_menos_1: 5.0         # US$, nominal da época
+  volume_financeiro_medio_20: 10000000.0   # US$/dia, fechamento nominal × volume regular, pregões [t-20, t-1]
+  janela_volume_financeiro: 20
+  volume: "sessão regular = volume diário − volume de pré e pós-mercado (barras de 30 minutos)"
+
+sinais:
+  tolerancia_relativa: 1.0e-9         # só para igualdade de ponto flutuante
+  base_de_ajuste: "preço × M[t] e volume ÷ M[t]; M[t] = produto dos desdobramentos até t (nunca usa o futuro)"
+  janela_incompleta: invalida
+  atr_apos_falha_de_barra: "reinicia com média simples de 14 TRs"
+  A: {janela_maxima: 20}
+  B: {rvol_minimo: 2.0, janela: 20}
+  C: {sma_curta: 50, sma_longa: 200}
+  D: {atr: 14, fator: 0.80, janela_referencia: 20}      # referência: média de ATR14 em [t-21, t-2]
+  E: {faixa_atr: 0.25, prazo: 5}
+  F: {janela: 15, amplitude_maxima: 0.08, eficiencia_maxima: 0.30}
+  E_detalhes:
+    - "ordem dos testes em u: cancelar; confirmar; expirar em t+5"
+    - "sem barra em u: não confirma, conta no prazo"
+    - "novo rompimento durante a pendência, inclusive no dia em que ela se resolve, é ignorado"
+    - "o acompanhamento é do mercado, não da carteira: é igual no estudo de eventos e na simulação"
+    - "a pendência é zerada na fronteira de amostra"
+
+eventos:
+  horizontes: [1, 3, 5, 10, 20]
+  retorno: "((1-c)·valor na abertura e+h + proventos com data ex em [e+1, e+h]) / ((1+c)·abertura e) − 1"
+  excesso_spy: "menos o retorno total bruto do SPY entre as mesmas aberturas"
+  mae_mfe: "pior mínima e melhor máxima das sessões e..e+h-1 e a abertura de saída, sobre a abertura de entrada, sem custos"
+  censura: "e+h depois do último pregão da amostra"
+  inferencia: "bootstrap por blocos de datas (20 pregões), razão de somas; eventos nunca tratados como independentes"
+  e_contra_a: {saida_comum: 11, caixa: "remunerado a RF"}   # abertura de t+11 para as duas políticas
+
+carteira:
+  capital_inicial: 100000.0
+  max_posicoes: 10
+  peso_maximo: 0.10                   # do patrimônio no fechamento da confirmação, custos de compra incluídos
+  fracao_volume_financeiro: 0.001     # 0,1% da média de 20 pregões
+  saida_pregoes: 10                   # abertura de e+10
+  ordem_minima_usd: 1.0
+  ranking: "volume financeiro médio dos 20 pregões anteriores à confirmação, decrescente; empate pelo identificador permanente"
+  empresa: "CIK (identificador da SEC): classes diferentes da mesma empresa contam como uma"
+  inicio: "US$ 100 mil em caixa no fechamento do 1º pregão da amostra; sinais desse fechamento já valem para a abertura seguinte"
+  fronteira: "tudo é vendido no fechamento do último pregão, com custo (saída administrativa); sinal do último pregão não é executado"
+  vagas: "posição que sai na abertura seguinte ainda ocupa vaga no fechamento"
+  juros: "RF do dia × caixa no fechamento anterior, creditado no fechamento"
+  proventos: "a receber na data ex, caixa na data de pagamento; cisão vendida na 1ª abertura da filha, com custo"
+  suspensao: "marca pelo último fechamento; sai na 1ª abertura disponível, inclusive no mercado de balcão"
+  evento_terminal: "sem negociação posterior: recebe o último fechamento no pregão seguinte, sem custo"
+
+custos:
+  principal_pb_por_lado: 10
+  cenarios_pb_por_lado: [0, 5, 10, 25, 50]
+
+secundarios:
+  swing: {stop_atr: 2.0, minimas: 10, saida_maxima_pregoes: 20}
+  risco: {orcamentos: [0.005, 0.01, 0.015], quantidade: inteira}
+  intradiario:
+    gatilho: "primeiro centavo estritamente acima de R20(t)"
+    ordens: "só para vagas livres, pelo mesmo ranking, com dados até t-1"
+    complemento: "estudo de eventos com todos os papéis elegíveis cujo gatilho foi tocado"
+  regimes:
+    spy: "fechamento do SPY em t-1 contra a SMA200 até t-1"
+    vix: "VIX de t-1 nos tercis dos 252 pregões até t-1 (CBOE)"
+    falha: "fechar abaixo da resistência original em até 5 pregões"
+
+avaliacao:
+  dias_por_ano: 252
+  rf: "retorno RF mensal de Kenneth French repartido pelos pregões do mês (o arquivo diário arredonda a 0,01%); meses ainda não publicados: T-bill de 4 semanas do FRED"
+  metrica_principal: "diferença de Sharpe líquido de B, C, D, E e F contra A no teste final, saída fixa de 10 pregões, 10 pb por lado"
+  spy: "compra na abertura do 2º pregão e venda no último fechamento, 10 pb por lado, proventos reinvestidos"
+  referencia_exposicao: "w[k-1]·SPY + (1-w[k-1])·RF, peso rebalanceado todo fechamento, 10 pb sobre |Δw|"
+  fatores: {modelo: [Mkt-RF, SMB, HML, Mom], hac_defasagens: 10}
+  bootstrap: {reamostragens: 10000, bloco: 20, semente: 42, ic: 0.95, tipo: "blocos móveis, mesmas datas para todas"}
+  multiplicidade: {metodo: Holm, contrastes: [B-A, C-A, D-A, E-A, F-A]}
+  custo_de_equilibrio: "custo por lado que zera (i) o retorno médio por operação e (ii) o Sharpe da carteira ressimulada"
+
+auditoria:
+  operacoes_por_regra: 5
+  semente: 42

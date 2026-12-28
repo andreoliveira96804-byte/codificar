@@ -1,0 +1,61 @@
+mae_antes,mae_depois,filha,data_ex,razao,descricao
+XPO,XPO,RXO,2022-11-01,1,RXO 1:1
+FNF,FNF,FG,2022-12-01,0.068,F&G Annuities & Life 68 por 1000
+BAM,BN,BAM,2022-12-12,0.25,Brookfield Asset Management 1:4
+FBHS,FBIN,MBC,2022-12-15,1,MasterBrand 1:1
+GE,GE,GEHC,2023-01-04,0.33333333,GE HealthCare 1:3
+JEF,JEF,VTS,2023-01-17,0.117693,Vitesse Energy 1:8.49668
+CR,CXT,CR,2023-04-04,1,Crane Company 1:1
+MSGE,SPHR,MSGE,2023-04-21,1,MSG Entertainment 1:1
+MDU,MDU,KNF,2023-06-01,0.25,Knife River 1:4
+METC,METC,METCB,2023-06-22,0.2,Ramaco classe B 1:5
+LH,LH,FTRE,2023-07-03,1,Fortrea 1:1
+BWA,BWA,PHIN,2023-07-05,0.2,PHINIA 1:5
+ARMK,ARMK,VSTS,2023-10-02,0.5,Vestis 1:2
+K,K,KLG,2023-10-02,0.25,WK Kellogg 1:4
+DHR,DHR,VLTO,2023-10-02,0.33333333,Veralto 1:3
+LAC,LAAC,LAC,2023-10-04,1,Lithium Americas 1:1
+NCR,VYX,NATL,2023-10-17,0.5,NCR Atleos 1:2
+WPC,WPC,NLOP,2023-11-02,0.06666667,Net Lease Office Properties 1:15
+ALKS,ALKS,MURA,2023-11-16,0.1,Mural Oncology 1:10
+WOR,WOR,WS,2023-12-01,1,Worthington Steel 1:1
+MMM,MMM,SOLV,2024-04-01,0.25,Solventum 1:4
+GE,GE,GEV,2024-04-02,0.25,GE Vernova 1:4
+ILMN,ILMN,GRAL,2024-06-25,0.16666667,GRAIL 1:6
+AFCG,AFCG,SUNS,2024-07-10,0.33333333,Sunrise Realty Trust 1:3
+HHH,HHH,SEG,2024-08-01,0.11111111,Seaport Entertainment 1:9
+J,J,AMTM,2024-09-30,1,Amentum 1:1
+SITC,SITC,CURB,2024-10-01,2,Curbline 2:1
+MDU,MDU,ECG,2024-11-01,0.25,Everus 1:4
+LBTYA,LBTYA,SNRE,2024-11-13,0.2,Sunrise Communications 1:5
+LBTYK,LBTYK,SNRE,2024-11-13,0.2,Sunrise Communications 1:5
+SEM,SEM,CON,2024-11-26,0.806971,Concentra 0.806971 por acao
+LEN,LEN,MRP,2025-01-21,0.5,Millrose 1:2; ex na data de registro; filha negocia a partir de 2025-02-07
+LEN.B,LEN.B,MRP,2025-01-21,0.5,Millrose 1:2; ex na data de registro; filha negocia a partir de 2025-02-07
+WDC,WDC,SNDK,2025-02-24,0.33333333,Sandisk 1:3
+CMPO,CMPO,RHLD,2025-02-28,0.08333333,Resolute Holdings 1:12
+ESEA,ESEA,EHLD,2025-03-18,0.4,Euroholdings 1:2.5
+IAC,IAC,ANGI,2025-04-01,0.5178,Angi 0.5178
+CMRE,CMRE,CMDB,2025-05-07,0.2,Costamare Bulkers 1:5
+FTV,FTV,RAL,2025-06-30,0.33333333,Ralliant 1:3
+LBRDK,LBRDK,GLIBK,2025-07-15,0.2,GCI Liberty 1:5
+LBRDA,LBRDA,GLIBA,2025-07-15,0.2,GCI Liberty 1:5
+HON,HON,SOLS,2025-10-30,0.25,Solstice 1:4
+DD,DD,Q,2025-11-03,0.5,Qnity 1:2
+CMCSA,CMCSA,VSNT,2026-01-05,0.04,Versant 1:25
+BDX,BDX,WAT,2026-02-10,0.135,Waters (Reverse Morris Trust) 0.135
+APTV,APTV,VGNT,2026-04-01,0.33333333,Versigent 1:3
+ANAB,ANAB,TRAX,2026-04-20,1,First Tracks 1:1
+FDX,FDX,FDXF,2026-06-01,0.5,FedEx Freight 1:2
+HON,HON,HONA,2026-06-29,0.5,Honeywell Aerospace 1:2 (seguida de grupamento 1:2 da HON)
+SPGI,SPGI,MBGL,2026-07-01,1,Mobility Global 1:1
+MIDD,MIDD,MFP,2026-07-07,1,Midera Food Processing 1:1
+REZI,REZI,ADIG,2026-08-04,0.5,ADI Global Distribution 1:2
+CTVA,CTVA,VYLR,2026-10-01,1,Vylor 1:1
+MSGS,MSGK,MSGR,2026-10-27,0.5,MSG Rangers 1:2
+FWONK,FWONK,BATRK,2023-07-19,0.028,Atlanta Braves Holdings 0.028 por acao
+FWONA,FWONA,BATRK,2023-07-19,0.028,Atlanta Braves Holdings 0.028 por acao
+LSXMK,LSXMK,LLYVK,2023-08-04,0.25,Reclassificacao Liberty Live 0.25 por acao
+LSXMA,LSXMA,LLYVA,2023-08-04,0.25,Reclassificacao Liberty Live 0.25 por acao
+FWONK,FWONK,LLYVK,2023-08-04,0.0428,Reclassificacao Liberty Live 0.0428 por acao
+FWONA,FWONA,LLYVA,2023-08-04,0.0428,Reclassificacao Liberty Live 0.0428 por acao

@@ -1,0 +1,8 @@
+# Dados do fornecedor (licenciados) e cache: nunca versionar
+dados/
+# Arquivos volumosos com preços do fornecedor linha a linha
+resultados/volumosos/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/

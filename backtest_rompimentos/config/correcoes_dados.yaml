@@ -1,0 +1,47 @@
+# Correções de dados do fornecedor. Definidas por inspeção de cadastro e de paridade de preço,
+# antes do cálculo de qualquer retorno de estratégia. Cada item registra o motivo.
+classificacao_errada:            # marcados como ação ordinária (CS) pelo fornecedor, mas não são
+  "0001843974": "DXYZ, fundo fechado (Destiny Tech100)"
+  "0001517399": "SUPV, ADR (Grupo Supervielle)"
+  "0001756699": "TIGR, ADR (UP Fintech)"
+  "0001861737": "HSAI, ADR (Hesai)"
+  "0001838413": "YMM, ADR (Full Truck Alliance)"
+  "0001613780": "DBVT, ADR (DBV Technologies)"
+tickers_excluidos:
+  BPRE: "fundo fechado (Bluerock Private Real Estate Fund)"
+  AEPPZ: "corporate units da AEP"
+  MCHPP: "ações depositárias preferenciais da Microchip"
+tipo_ausente_tratado_como_ordinaria:   # cadastro sem tipo no início da série; bolsa principal informada
+  NFE: {bolsa: XNAS, cik: "0001749723", motivo: "New Fortress Energy classe A, sem tipo até abr/2023"}
+  NVEI: {bolsa: XNAS, cik: "0001765159", motivo: "Nuvei, sem tipo até meados de 2023"}
+quebras_de_identidade:           # ticker herdado por empresa nova após fusão; o cadastro manteve o identificador antigo
+  - {ticker: BHVN, data: "2022-10-04", motivo: "Biohaven antiga comprada pela Pfizer; ticker passou à nova Biohaven"}
+  - {ticker: RNA, data: "2026-03-02", motivo: "Avidity comprada pela Novartis; ticker passou à Atrium"}
+  - {ticker: INBX, data: "2024-05-31", motivo: "Inhibrx comprada pela Sanofi; ticker passou à Inhibrx Biosciences"}
+  - {ticker: STRZ, data: "2025-05-07", motivo: "Starz separada da Lionsgate; a série anterior era LGF.B"}
+splits_confirmados:              # eventos reais que a regra de preço rejeitaria por coincidirem com outra notícia
+  - {ticker: CENTA, data: "2024-02-09", motivo: "desdobramento 5:4 junto com resultado trimestral"}
+  - {ticker: CFX, data: "2022-04-05", motivo: "grupamento 1:3 simultâneo à cisão da ESAB"}
+splits_falsos:                   # não são desdobramentos
+  - {ticker: TGI, data: "2022-12-09", motivo: "distribuição de warrants"}
+  - {ticker: SAVA, data: "2023-12-21", motivo: "distribuição de warrants"}
+  - {ticker: ENVX, data: "2025-07-17", motivo: "distribuição de warrants"}
+  - {ticker: ENVX, data: "2026-11-13", motivo: "distribuição de warrants"}
+  - {ticker: OPEN, data: "2025-11-18", motivo: "distribuição de warrants"}
+  - {ticker: DVLT, data: "2026-01-07", motivo: "distribuição de warrants"}
+splits_ausentes:
+  - {ticker: HON, data: "2026-06-29", de: 2, para: 1, motivo: "grupamento 1:2 simultâneo à cisão da Honeywell Aerospace"}
+  - {ticker: QNTM, data: "2024-08-15", de: 65, para: 1, motivo: "grupamento 1:65; cadastro traz razão 20 invertida"}
+sucessoras_confirmadas:          # mesma empresa com outro ticker e salto real de preço (a perda não pode sumir)
+  - {de: AURC, para: BETR, motivo: "Aurora Acquisition virou Better Home & Finance em 2023-08-24; queda real de 88%"}
+continuacao_otc_manual:          # papel deslistado que seguiu no balcão com ticker que não se deduz do original
+  {SIVB: SIVBQ, FRC: FRCB, POL: POLCQ}
+distribuicoes_ausentes:          # valor em US$ por ação detida na véspera
+  - {ticker: ARI, data: "2026-10-30", valor: 4.10, motivo: "distribuição inicial de liquidação da Apollo Commercial Real Estate Finance"}
+  - {ticker: TRI, data: "2023-06-23", valor: 4.67, motivo: "devolução de capital com consolidação"}
+  - {ticker: QGEN, data: "2024-01-30", valor: 1.28, motivo: "recompra sintética com consolidação 25:24,25"}
+  - {ticker: EQC, data: "2024-12-09", valor: 19.00, motivo: "distribuição inicial de liquidação"}
+correspondencias_otc_falsas:     # ticker OTC igual ou parecido, mas de outra empresa (conferido pelo nome)
+  [RAMPF, MODVF, RGLSF, GPMTF, MNRLF, TRMLF, CANOF, PTPIF, EDTXF, MTTRF, ESGRF]
+datas_ex_corrigidas:             # cadastro traz a data de registro; o preço só ajusta depois do pagamento (due bills)
+  - {ticker: SITC, de: "2025-08-15", para: "2025-09-02", motivo: "distribuição de US$ 3,25; queda de 27% só em 2025-09-02"}
