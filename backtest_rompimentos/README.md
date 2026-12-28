@@ -79,6 +79,12 @@ A continuação usa o crescimento de receita e lucro como filtro, com os balanç
 ./rodar.sh crescimento
 ```
 
+A etapa seguinte mede a força relativa em dois níveis: ação contra o ETF do setor e ETF do setor contra o SPY. Plano: [`config/estudo_lideranca.yaml`](config/estudo_lideranca.yaml). O setor vem do código SIC; um arquivo local de listas temáticas, que não é publicado, tem prioridade:
+
+```bash
+./rodar.sh lideranca
+```
+
 ## O que há em cada pasta
 
 | Pasta | Conteúdo |
@@ -102,7 +108,7 @@ A continuação usa o crescimento de receita e lucro como filtro, com os balanç
 | Testes secundários | `secundarios` |
 | Notas de teleconferência | `ect` (base), `ect_analise` (dia do gap), `ect_depois` (os 60 pregões seguintes), `ect_carteiras` (regras A–F por faixa de nota, só com sinais depois do gap), `ect_auditoria` |
 | Operar o rompimento | `ect_barras` (barras de 5 minutos), `keltner` (o canal em cada prazo gráfico), `ect_entradas` (sinais de compra), `ect_operar` (vendas e resultado de cada operação), `ect_operar_analise` (médias, intervalos e testes), `ect_conta` (conta simulada), `ect_faixa` (compra na faixa de abertura de 15 ou 30 minutos, com stop curto), `ect_media` (venda pela média móvel, com stop fixo) |
-| Ações fortes | `tendencia` (sinais, simulador rápido, relação estatística e contas), `balancos` (receita e lucro da SEC), `crescimento` (filtro e resultados) |
+| Ações fortes | `tendencia` (sinais, simulador rápido, relação estatística e contas), `balancos` (receita e lucro da SEC), `crescimento` (filtro e resultados), `lideranca` (força relativa) |
 | Verificação | `auditoria`, `abertura`, `robustez`, `qualidade` |
 | Saída | `graficos`, `relatorio` |
 

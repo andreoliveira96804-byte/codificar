@@ -11,3 +11,4 @@ __pycache__/
 .venv/
 resultados/tendencia_*.csv
 resultados/crescimento_*.csv
+resultados/lideranca_*.csv
